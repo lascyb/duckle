@@ -73,7 +73,7 @@
     "expandAllTooltip": "展开所有分类",
     "collapseAll": "全部折叠",
     "collapseAllTooltip": "折叠所有分类",
-    "noMatch": "没���匹配的组件",
+    "noMatch": "没有匹配的组件",
     "groups": {
       "files": "文件",
       "lakehouse": "湖仓表格式",
@@ -152,7 +152,7 @@
     "autodetectHelp": "读取文件头和部分样本行，以推断数据类型。",
     "declaredSchema": "已声明的数据架构 - 明确指定输出列。",
     "reliability": "可靠性",
-    "noIssues": "未��现此节点的问题。",
+    "noIssues": "未发现此节点的问题。",
     "noIssuesDesc": "数据架构不匹配、缺少必填属性以及引擎兼容性警告会显示在此处。",
     "noSchema": "尚无数据架构",
     "noSchemaDesc": "运行数据架构自动检测（数据架构标签页），或连接上游节点，以在此处查看样本数据。",
