@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { tManifestText } from '../i18n/catalog';
 import type { Edge, Node } from '@xyflow/react';
 import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Map as MapIcon, MousePointer2, Workflow } from 'lucide-react';
 import { resolveUpstreamSchema, resolveUpstreamSampleRows, resolveOutputSchema, deriveSchemaFromEngine, diagnosticsFor, previewColumns } from '../schema-resolve';
@@ -698,7 +699,7 @@ export default function PropertiesPanel({
                                                 open={hasValue || !section.defaultCollapsed}
                                             >
                                                 <summary className="form-section-label form-section-summary">
-                                                    {section.label}
+                                                    {tManifestText(t, 'section', section.label)}
                                                 </summary>
                                                 {fields}
                                             </details>
@@ -706,7 +707,7 @@ export default function PropertiesPanel({
                                     }
                                     return (
                                         <div className="form-section" key={section.label}>
-                                            <div className="form-section-label">{section.label}</div>
+                                            <div className="form-section-label">{tManifestText(t, 'section', section.label)}</div>
                                             {fields}
                                         </div>
                                     );
@@ -717,7 +718,7 @@ export default function PropertiesPanel({
                                 </div>
                             )}
                             <div className="form-section">
-                                <div className="form-section-label">Materialization</div>
+                                <div className="form-section-label">{t('properties.materialization')}</div>
                                 <FieldRenderer
                                     field={
                                         // 'View' is meaningless on a terminal sink (it has no

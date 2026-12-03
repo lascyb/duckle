@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
@@ -11,6 +12,7 @@ type Props = {
 };
 
 export default function EdgeEditorModal({ edge, onSave, onCancel }: Props) {
+    const { t } = useTranslation();
     const type = ((edge.data as { connectionType?: ConnectionType } | undefined)?.connectionType ??
         'main') as ConnectionType;
     const meta = metaFor(type);
@@ -48,33 +50,33 @@ export default function EdgeEditorModal({ edge, onSave, onCancel }: Props) {
             <div className="modal modal-edge-editor">
                 <div className="modal-header">
                     <div className="modal-title">
-                        Edit{' '}
+                        {t('edgeEditor.edit')}{' '}
                         <span
                             className="edge-label-badge"
                             style={{ display: 'inline-block', marginLeft: 6 }}
                         >
                             {meta.badge ?? meta.label}
                         </span>{' '}
-                        connection
+                        {t('edgeEditor.connection')}
                     </div>
                     <button
                         type="button"
                         className="modal-close"
                         onClick={onCancel}
-                        aria-label="Close"
+                        aria-label={t('common.close')}
                     >
                         <X size={16} />
                     </button>
                 </div>
                 <div className="modal-body">
                     <div className="modal-field">
-                        <label className="modal-field-label">Label (optional)</label>
+                        <label className="modal-field-label">{t('edgeEditor.label')}</label>
                         <input
                             ref={ref}
                             type="text"
                             className="modal-input"
                             value={label}
-                            placeholder="e.g. row1, paid_orders"
+                            placeholder={t('edgeEditor.labelPlaceholder')}
                             onChange={e => setLabel(e.target.value)}
                             onKeyDown={e => {
                                 if (e.key === 'Enter' && !showCondition) {
@@ -88,7 +90,7 @@ export default function EdgeEditorModal({ edge, onSave, onCancel }: Props) {
                     {showCondition ? (
                         <div className="modal-field">
                             <label className="modal-field-label">
-                                Condition (boolean expression)
+                                {t('edgeEditor.condition')}
                             </label>
                             <textarea
                                 className="modal-input modal-input-path"
@@ -99,7 +101,7 @@ export default function EdgeEditorModal({ edge, onSave, onCancel }: Props) {
                                 spellCheck={false}
                             />
                             <div className="modal-field-hint">
-                                The trigger fires when this expression evaluates to true at runtime.
+                                {t('edgeEditor.conditionHelp')}
                             </div>
                         </div>
                     ) : null}
@@ -109,10 +111,10 @@ export default function EdgeEditorModal({ edge, onSave, onCancel }: Props) {
                 </div>
                 <div className="modal-footer">
                     <button type="button" className="btn btn-secondary" onClick={onCancel}>
-                        Cancel
+                        {t('common.cancel')}
                     </button>
                     <button type="button" className="btn btn-primary" onClick={handleSave}>
-                        Save
+                        {t('common.save')}
                     </button>
                 </div>
             </div>

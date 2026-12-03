@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -16,6 +17,7 @@ type Props = {
 };
 
 export default function ConnectionTypePicker({ position, allowedTypes, onPick, onCancel }: Props) {
+    const { t } = useTranslation();
     const rowItems = allowedTypes
         ? ROW_CONNECTIONS.filter(t => allowedTypes.has(t.id))
         : ROW_CONNECTIONS;
@@ -46,21 +48,21 @@ export default function ConnectionTypePicker({ position, allowedTypes, onPick, o
                 onMouseDown={e => e.stopPropagation()}
             >
                 <div className="connection-picker-header">
-                    <span>Choose connection type</span>
-                    <span className="connection-picker-hint">Esc to cancel</span>
+                    <span>{t('connectionType.title')}</span>
+                    <span className="connection-picker-hint">{t('connectionType.esc')}</span>
                 </div>
                 {rowItems.length > 0 ? (
                     <PickerSection
-                        title="Row connections"
-                        subtitle="Carry tabular data between components"
+                        title="{t('connectionType.row')}"
+                        subtitle="{t('connectionType.rowHelp')}"
                         items={rowItems}
                         onPick={onPick}
                     />
                 ) : null}
                 {triggerItems.length > 0 ? (
                     <PickerSection
-                        title="Trigger connections"
-                        subtitle="Control flow, no data - fires once when condition is met"
+                        title="{t('connectionType.trigger')}"
+                        subtitle="{t('connectionType.triggerHelp')}"
                         items={triggerItems}
                         onPick={onPick}
                     />

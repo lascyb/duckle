@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     AlarmClock,
@@ -99,6 +100,7 @@ function TypeIcon({ type, isOpen }: { type: RepoItemType; isOpen: boolean }) {
 }
 
 export default function ProjectTree(props: Props) {
+    const { t } = useTranslation();
     const {
         items,
         activeJobId,
@@ -234,7 +236,7 @@ export default function ProjectTree(props: Props) {
             newItems.push({
                 kind: 'item',
                 key: 'new-pipeline',
-                label: 'New pipeline…',
+                label: t('projectTree.newPipeline'),
                 icon: <FileCog size={ICON_SIZE} />,
                 onClick: () => onNewPipeline(item.id),
             });
@@ -243,7 +245,7 @@ export default function ProjectTree(props: Props) {
             newItems.push({
                 kind: 'item',
                 key: 'new-connection',
-                label: 'New connection…',
+                label: t('projectTree.newConnection'),
                 icon: <FileCog size={ICON_SIZE} />,
                 onClick: () => onNewConnection(item.id),
             });
@@ -252,7 +254,7 @@ export default function ProjectTree(props: Props) {
             newItems.push({
                 kind: 'item',
                 key: 'new-context',
-                label: 'New context…',
+                label: t('projectTree.newContext'),
                 icon: <FileCog size={ICON_SIZE} />,
                 onClick: () => onNewContext(item.id),
             });
@@ -261,7 +263,7 @@ export default function ProjectTree(props: Props) {
             newItems.push({
                 kind: 'item',
                 key: 'new-routine',
-                label: 'New routine…',
+                label: t('projectTree.newRoutine'),
                 icon: <FileCog size={ICON_SIZE} />,
                 onClick: () => onNewRoutine(item.id),
             });
@@ -270,7 +272,7 @@ export default function ProjectTree(props: Props) {
             newItems.push({
                 kind: 'item',
                 key: 'new-document',
-                label: 'New document…',
+                label: t('projectTree.newDocument'),
                 icon: <FileCog size={ICON_SIZE} />,
                 onClick: () => onNewDocument(item.id),
             });
@@ -279,7 +281,7 @@ export default function ProjectTree(props: Props) {
             newItems.push({
                 kind: 'item',
                 key: 'new-dive',
-                label: 'New dive…',
+                label: t('projectTree.newDive'),
                 icon: <FileCog size={ICON_SIZE} />,
                 onClick: () => onNewDive(item.id),
             });
@@ -288,7 +290,7 @@ export default function ProjectTree(props: Props) {
             newItems.push({
                 kind: 'item',
                 key: 'new-dashboard',
-                label: 'New dashboard…',
+                label: t('projectTree.newDashboard'),
                 icon: <FileCog size={ICON_SIZE} />,
                 onClick: () => onNewDashboard(item.id),
             });
@@ -296,19 +298,19 @@ export default function ProjectTree(props: Props) {
         newItems.push({
             kind: 'item',
             key: 'new-folder',
-            label: 'New folder',
+            label: t('projectTree.newFolder'),
             icon: <FolderPlus size={ICON_SIZE} />,
             onClick: () => onNewFolder(item.id),
         });
 
         return [
-            { kind: 'header', key: 'h', label: TYPE_LABEL[item.type] + ': ' + item.name },
+            { kind: 'header', key: 'h', label: t(`projectTree.types.${item.type}`, { defaultValue: TYPE_LABEL[item.type] }) + ': ' + item.name },
             ...newItems,
             { kind: 'separator', key: 's1' },
             {
                 kind: 'item',
                 key: 'rename',
-                label: 'Rename',
+                label: t('projectTree.rename'),
                 icon: <Pencil size={ICON_SIZE} />,
                 shortcut: 'F2',
                 onClick: () => startRename(item.id),
@@ -317,7 +319,7 @@ export default function ProjectTree(props: Props) {
             {
                 kind: 'item',
                 key: 'delete',
-                label: 'Delete',
+                label: t('projectTree.delete'),
                 icon: <Trash2 size={ICON_SIZE} />,
                 shortcut: 'Del',
                 onClick: () => onDelete(item.id),
@@ -329,11 +331,11 @@ export default function ProjectTree(props: Props) {
 
     const buildItemMenu = (item: RepoItem): MenuItem[] => {
         const items: MenuItem[] = [
-            { kind: 'header', key: 'h', label: TYPE_LABEL[item.type] + ': ' + item.name },
+            { kind: 'header', key: 'h', label: t(`projectTree.types.${item.type}`, { defaultValue: TYPE_LABEL[item.type] }) + ': ' + item.name },
             {
                 kind: 'item',
                 key: 'open',
-                label: 'Open',
+                label: t('projectTree.open'),
                 icon: <ArrowUpRight size={ICON_SIZE} />,
                 shortcut: 'Enter',
                 onClick: () => onOpenPipeline(item.id),
@@ -344,28 +346,28 @@ export default function ProjectTree(props: Props) {
             items.push({
                 kind: 'item',
                 key: 'schedule',
-                label: 'Schedule…',
+                label: t('projectTree.schedule'),
                 icon: <AlarmClock size={ICON_SIZE} />,
                 onClick: () => onSchedulePipeline(item.id),
             });
             items.push({
                 kind: 'item',
                 key: 'backfill',
-                label: 'Backfill…',
+                label: t('projectTree.backfill'),
                 icon: <History size={ICON_SIZE} />,
                 onClick: () => onBackfillPipeline(item.id),
             });
             items.push({
                 kind: 'item',
                 key: 'build',
-                label: 'Build pipeline…',
+                label: t('projectTree.build'),
                 icon: <Package size={ICON_SIZE} />,
                 onClick: () => onBuildPipeline(item.id),
             });
             items.push({
                 kind: 'item',
                 key: 'document',
-                label: 'Generate documentation…',
+                label: t('projectTree.generateDocs'),
                 icon: <FileText size={ICON_SIZE} />,
                 onClick: () => onDocumentPipeline(item.id),
             });
@@ -373,7 +375,7 @@ export default function ProjectTree(props: Props) {
                 items.push({
                     kind: 'item',
                     key: 'deploy',
-                    label: 'Deploy to a server…',
+                    label: t('projectTree.deploy'),
                     icon: <Server size={ICON_SIZE} />,
                     onClick: () => onDeployPipeline(item.id),
                 });
@@ -382,7 +384,7 @@ export default function ProjectTree(props: Props) {
         items.push({
             kind: 'item',
             key: 'duplicate',
-            label: 'Duplicate',
+            label: t('projectTree.duplicate'),
             icon: <Copy size={ICON_SIZE} />,
             shortcut: 'Ctrl+D',
             onClick: () => onDuplicate(item.id),
@@ -396,7 +398,7 @@ export default function ProjectTree(props: Props) {
         {
             kind: 'item',
             key: 'rename',
-            label: 'Rename',
+            label: t('projectTree.rename'),
             icon: <Pencil size={ICON_SIZE} />,
             shortcut: 'F2',
             onClick: () => startRename(item.id),
@@ -404,7 +406,7 @@ export default function ProjectTree(props: Props) {
         {
             kind: 'item',
             key: 'delete',
-            label: 'Delete',
+            label: t('projectTree.delete'),
             icon: <Trash2 size={ICON_SIZE} />,
             shortcut: 'Del',
             onClick: () => onDelete(item.id),
@@ -534,9 +536,9 @@ export default function ProjectTree(props: Props) {
                     }}
                     title={
                         item.type === 'context'
-                            ? `${item.name} - drag onto the canvas to make it the active context, or into a folder to move it`
+                            ? t('projectTree.dragContext', { name: item.name })
                             : isDraggable
-                              ? `${item.name} - drag into a folder to move it`
+                              ? t('projectTree.dragFolder', { name: item.name })
                               : item.name
                     }
                 >
@@ -563,7 +565,7 @@ export default function ProjectTree(props: Props) {
                         <span className="repo-label">{item.name}</span>
                     )}
                     {item.type === 'pipeline' && isOpen && !isRenaming ? (
-                        <span className="repo-open-dot" aria-label="open in editor" />
+                        <span className="repo-open-dot" aria-label={t('projectTree.openInEditor')} />
                     ) : null}
                     {item.type === 'folder' && children.length > 0 && !isRenaming ? (
                         <span className="repo-count">{children.length}</span>
@@ -585,26 +587,26 @@ export default function ProjectTree(props: Props) {
                     type="button"
                     className="repo-action-button"
                     onClick={() => onNewPipeline('pipelines')}
-                    title="New pipeline"
+                    title={t('projectTree.newPipelineBtn')}
                 >
-                    <Plus size={13} /> Pipeline
+                    <Plus size={13} /> {t('projectTree.types.pipeline')}
                 </button>
                 <button
                     type="button"
                     className="repo-action-button"
                     onClick={() => onNewFolder('root')}
-                    title="New folder"
+                    title={t('projectTree.newFolder')}
                 >
-                    <FolderPlus size={13} /> Folder
+                    <FolderPlus size={13} /> {t('projectTree.types.folder')}
                 </button>
                 {onImportJob ? (
                     <button
                         type="button"
                         className="repo-action-button"
                         onClick={onImportJob}
-                        title="Import a Talend .item job"
+                        title={t('projectTree.importTalend')}
                     >
-                        <Upload size={13} /> Talend
+                        <Upload size={13} /> {t('projectTree.talend')}
                     </button>
                 ) : null}
                 {onOpenRecycleBin ? (
@@ -612,9 +614,9 @@ export default function ProjectTree(props: Props) {
                         type="button"
                         className="repo-action-button"
                         onClick={onOpenRecycleBin}
-                        title="Recycle bin: what was deleted, to put back"
+                        title={t('projectTree.recycleBinHint')}
                     >
-                        <Trash2 size={13} /> Bin
+                        <Trash2 size={13} /> {t('projectTree.bin')}
                     </button>
                 ) : null}
             </div>

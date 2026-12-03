@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { ListTree, Clipboard } from 'lucide-react';
 import type { Edge, Node } from '@xyflow/react';
@@ -17,6 +18,7 @@ type Props = {
 // catch planner-time errors - missing columns, bad joins - without
 // having to run the pipeline).
 export default function PlanView({ nodes, edges, workspacePath }: Props) {
+    const { t } = useTranslation();
     const [stages, setStages] = useState<StageSql[] | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
@@ -60,10 +62,9 @@ export default function PlanView({ nodes, edges, workspacePath }: Props) {
         return (
             <div className="empty-state">
                 <ListTree size={32} strokeWidth={1.4} className="empty-icon" />
-                <div className="empty-title">Plan preview</div>
+                <div className="empty-title">{t('planView.title')}</div>
                 <div className="empty-desc">
-                    Add components to the canvas and the compiled DuckDB SQL for each step will
-                    appear here.
+                    {t('planView.empty')}
                 </div>
             </div>
         );
@@ -73,7 +74,7 @@ export default function PlanView({ nodes, edges, workspacePath }: Props) {
         return (
             <div className="plan-view">
                 <div className="plan-error">
-                    <div className="plan-error-title">Pipeline does not compile</div>
+                    <div className="plan-error-title">{t('planView.doesNotCompile')}</div>
                     <pre className="plan-error-body">{error}</pre>
                 </div>
             </div>
@@ -84,11 +85,11 @@ export default function PlanView({ nodes, edges, workspacePath }: Props) {
         return (
             <div className="empty-state">
                 <ListTree size={32} strokeWidth={1.4} className="empty-icon" />
-                <div className="empty-title">Plan preview</div>
+                <div className="empty-title">{t('planView.title')}</div>
                 <div className="empty-desc">
                     {loading
-                        ? 'Compiling...'
-                        : 'The compiled SQL appears here in the desktop app once the pipeline validates.'}
+                        ? t('planView.compiling')
+                        : t('planView.desktopOnly')}
                 </div>
             </div>
         );
@@ -102,15 +103,15 @@ export default function PlanView({ nodes, edges, workspacePath }: Props) {
         <div className="plan-view">
             <div className="plan-view-toolbar">
                 <span className="plan-view-count">
-                    {stages.length} stage{stages.length === 1 ? '' : 's'}
+                    {stages.length === 1 ? t('planView.stageOne', { count: stages.length }) : t('planView.stageMany', { count: stages.length })}
                 </span>
                 <button
                     type="button"
                     className="plan-copy-btn"
                     onClick={() => void copyText(fullSql)}
-                    title="Copy all SQL"
+                    title="{t('planView.copyAllSql')}"
                 >
-                    <Clipboard size={12} /> Copy SQL
+                    <Clipboard size={12} /> {t('planView.copySql')}
                 </button>
             </div>
             <div className="plan-stages">

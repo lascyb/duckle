@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, Check, Play, Plus, Trash2, Waypoints, X } from 'lucide-react';
@@ -103,6 +104,7 @@ function emptyDraft(): Plan {
 }
 
 export default function PlansModal({ workspacePath, pipelines, onClose }: Props) {
+    const { t } = useTranslation();
     const [plans, setPlans] = useState<Plan[]>([]);
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState(false);
@@ -206,20 +208,20 @@ export default function PlansModal({ workspacePath, pipelines, onClose }: Props)
             onClick={handleBackdrop}
             role="dialog"
             aria-modal="true"
-            aria-label="Plans"
+            aria-label={t('plans.title')}
         >
             <div className="modal modal-plans">
                 <div className="modal-header">
                     <div className="modal-title-row">
                         <Waypoints size={16} className="modal-title-icon" />
                         <div>
-                            <div className="modal-title">Plans</div>
+                            <div className="modal-title">{t('plans.title')}</div>
                             <div className="modal-subtitle">
-                                Several pipelines, in an order you chose
+                                {t('plans.severalPipelines')}
                             </div>
                         </div>
                     </div>
-                    <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
+                    <button type="button" className="modal-close" onClick={onClose} aria-label={t('common.close')}>
                         <X size={16} />
                     </button>
                 </div>
@@ -242,35 +244,29 @@ export default function PlansModal({ workspacePath, pipelines, onClose }: Props)
                     ) : (
                         <>
                             <p className="plans-intro">
-                                A schedule runs one pipeline. A plan runs several, in steps:
-                                everything in a step goes at once, and the next step waits for
-                                it. A step that fails stops the ones after it, so nothing runs
-                                against data that was never produced.
+                                {t('plans.intro')}
                             </p>
 
                             {loading ? (
-                                <div className="schedule-empty">Loading…</div>
+                                <div className="schedule-empty">{t('schedule.loading')}</div>
                             ) : loadError ? (
                                 <div className="schedule-load-error">
-                                    <b>Your plans could not be read.</b>
+                                    <b>{t('plans.couldNotRead')}</b>
                                     <div className="schedule-load-error-detail">{loadError}</div>
                                     <div className="schedule-load-error-hint">
-                                        They are still in <code>plans.json</code> in this workspace,
-                                        and nothing here will overwrite it. Repair that file and
-                                        reopen this window.
+                                        {t('plans.stillInFile', { file: 'plans.json' })}
                                     </div>
                                 </div>
                             ) : !workspacePath ? (
                                 <div className="schedule-empty">
-                                    <b>No workspace is open.</b>
-                                    <div>A plan belongs to a workspace, alongside the pipelines it orders.</div>
+                                    <b>{t('plans.noWorkspace')}</b>
+                                    <div>{t('plans.belongsToWorkspace')}</div>
                                 </div>
                             ) : plans.length === 0 ? (
                                 <div className="schedule-empty">
-                                    <b>No plans yet.</b>
+                                    <b>{t('plans.noPlans')}</b>
                                     <div>
-                                        A plan is worth writing down when two pipelines have to run
-                                        in a particular order.
+                                        {t('plans.worthWriting')}
                                     </div>
                                 </div>
                             ) : (
@@ -299,7 +295,7 @@ export default function PlansModal({ workspacePath, pipelines, onClose }: Props)
                                     onClick={startNew}
                                     disabled={busy || !workspacePath || !!loadError}
                                 >
-                                    <Plus size={13} /> New plan
+                                    <Plus size={13} /> {t('plans.newPlan')}
                                 </button>
                             </div>
                         </>
@@ -328,6 +324,7 @@ function PlanCard({
     onEdit: () => void;
     onDelete: () => void;
 }) {
+    const { t } = useTranslation();
     const stepCount = plan.steps.length;
     return (
         <div className="plans-card">
@@ -336,22 +333,22 @@ function PlanCard({
                     <div className="plans-card-name">{plan.name || plan.id}</div>
                     <div className="plans-card-meta">
                         {plan.id} · {stepCount} step{stepCount === 1 ? '' : 's'} ·{' '}
-                        {plan.stopOnFailure ? 'stops on failure' : 'carries on past failure'}
+                        {plan.stopOnFailure ? t('plans.stopsOnFailure') : t('plans.carriesOn')}
                     </div>
                 </div>
                 <div className="plans-card-actions">
                     <button type="button" className="btn btn-small" onClick={onRun} disabled={busy}>
-                        <Play size={12} /> Run now
+                        <Play size={12} /> {t('plans.runNow')}
                     </button>
                     <button type="button" className="btn btn-small" onClick={onEdit} disabled={busy}>
-                        Edit
+                        {t('plans.edit')}
                     </button>
                     <button
                         type="button"
                         className="btn btn-icon btn-icon-danger"
                         onClick={onDelete}
                         disabled={busy}
-                        aria-label={`Delete ${plan.name || plan.id}`}
+                        aria-label={t('plans.deleteNamed', { name: plan.name || plan.id })}
                     >
                         <Trash2 size={12} />
                     </button>
@@ -364,7 +361,7 @@ function PlanCard({
                     <div className="plans-chain-item" key={i}>
                         {i > 0 ? <ArrowRight size={13} className="plans-arrow" /> : null}
                         <div className="plans-step-box">
-                            <div className="plans-step-name">{step.name || `Step ${i + 1}`}</div>
+                            <div className="plans-step-name">{step.name || t('plans.stepN', { n: i + 1 })}</div>
                             {step.pipelines.map(p => {
                                 const declared = pipelines.find(c => c.id === stepLabel(p))?.declared ?? {};
                                 const bound = Object.entries(stepValues(step, p));
@@ -437,6 +434,7 @@ function PlanForm({
     onSave: () => void;
     onCancel: () => void;
 }) {
+    const { t } = useTranslation();
     const setStep = (i: number, step: PlanStep) => {
         const steps = draft.steps.slice();
         steps[i] = step;
@@ -471,7 +469,7 @@ function PlanForm({
         <div className="plans-form">
             <div className="modal-field">
                 <label className="modal-field-label" htmlFor="plan-id">
-                    Id
+                    {t('plans.id')}
                 </label>
                 <input
                     id="plan-id"
@@ -492,14 +490,14 @@ function PlanForm({
 
             <div className="modal-field">
                 <label className="modal-field-label" htmlFor="plan-name">
-                    Name
+                    {t('plans.name')}
                 </label>
                 <input
                     id="plan-name"
                     className="modal-input"
                     value={draft.name}
                     onChange={e => onChange({ ...draft, name: e.target.value })}
-                    placeholder="Nightly load"
+                    placeholder={t('plans.namePlaceholder')}
                 />
             </div>
 
@@ -511,8 +509,8 @@ function PlanForm({
                                 className="modal-input"
                                 value={step.name}
                                 onChange={e => setStep(i, { ...step, name: e.target.value })}
-                                placeholder={`Step ${i + 1}`}
-                                aria-label={`Name of step ${i + 1}`}
+                                placeholder={t('plans.stepN', { n: i + 1 })}
+                                aria-label={t('plans.nameOfStep', { n: i + 1 })}
                             />
                             <button
                                 type="button"
@@ -532,8 +530,7 @@ function PlanForm({
 
                         {step.pipelines.length === 0 ? (
                             <div className="plans-step-hint">
-                                Nothing in this step yet. Everything you add here runs at the same
-                                time.
+                                {t('plans.emptyStep')}
                             </div>
                         ) : (
                             step.pipelines.map(p => {
@@ -608,9 +605,9 @@ function PlanForm({
                                 addPipeline(i, e.target.value);
                                 e.target.value = '';
                             }}
-                            aria-label={`Add a pipeline to step ${i + 1}`}
+                            aria-label={t('plans.addPipelineToStep', { n: i + 1 })}
                         >
-                            <option value="">Add a pipeline…</option>
+                            <option value="">{t('plans.addPipeline')}</option>
                             {pipelines.map(p => (
                                 <option key={p.id} value={p.id}>
                                     {p.name}
@@ -634,7 +631,7 @@ function PlanForm({
                     })
                 }
             >
-                <Plus size={13} /> Add a step
+                <Plus size={13} /> {t('plans.addStep')}
             </button>
 
             <div className="modal-field">
@@ -644,7 +641,7 @@ function PlanForm({
                         checked={draft.stopOnFailure}
                         onChange={e => onChange({ ...draft, stopOnFailure: e.target.checked })}
                     />
-                    Stop the plan when a step fails
+                    {t('plans.stopOnFailure')}
                 </label>
             </div>
 
@@ -652,10 +649,10 @@ function PlanForm({
 
             <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={busy}>
-                    Cancel
+                    {t('common.cancel')}
                 </button>
                 <button type="button" className="btn btn-primary" onClick={onSave} disabled={busy}>
-                    {busy ? 'Saving…' : 'Save plan'}
+                    {busy ? t('plans.saving') : t('plans.savePlan')}
                 </button>
             </div>
         </div>

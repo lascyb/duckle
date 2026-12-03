@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { History, RotateCcw, Save, Trash2, X } from 'lucide-react';
@@ -22,6 +23,7 @@ type Props = {
 // it forces a full reload on the next run. State only appears here after a node
 // has run at least once and written state.
 export default function BackfillModal({ pipelineId, pipelineName, workspacePath, onClose }: Props) {
+    const { t } = useTranslation();
     const [entries, setEntries] = useState<WatermarkEntry[]>([]);
     // node_id -> edited value (controlled inputs)
     const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -93,9 +95,9 @@ export default function BackfillModal({ pipelineId, pipelineName, workspacePath,
                     <div className="modal-title-row">
                         <History size={16} className="modal-title-icon" />
                         <div>
-                            <div className="modal-title">Backfill</div>
+                            <div className="modal-title">{t('backfill.title')}</div>
                             <div className="modal-subtitle">
-                                Pipeline: <b>{pipelineName}</b>
+                                {t('backfill.pipeline')} <b>{pipelineName}</b>
                             </div>
                         </div>
                     </div>
@@ -103,7 +105,7 @@ export default function BackfillModal({ pipelineId, pipelineName, workspacePath,
                         type="button"
                         className="modal-close"
                         onClick={onClose}
-                        aria-label="Close"
+                        aria-label={t('common.close')}
                     >
                         <X size={16} />
                     </button>
@@ -111,27 +113,24 @@ export default function BackfillModal({ pipelineId, pipelineName, workspacePath,
 
                 <div className="modal-body modal-backfill-body">
                     <p className="backfill-intro">
-                        Saved incremental watermarks and CDC snapshots. Edit a value and Save to
-                        replay from that point on the next run, or Clear to force a full reload.
-                        State appears here after a node has run once.
+                        {t('backfill.intro')}
                     </p>
 
                     {error ? <div className="backfill-error">{error}</div> : null}
 
                     {loading ? (
-                        <div className="backfill-empty">Loading…</div>
+                        <div className="backfill-empty">{t('schedule.loading')}</div>
                     ) : entries.length === 0 ? (
                         <div className="backfill-empty">
-                            No saved state yet. Run a pipeline with an Incremental Load or DuckLake
-                            change-feed node to populate it.
+                            {t('backfill.empty')}
                         </div>
                     ) : (
                         <table className="backfill-table">
                             <thead>
                                 <tr>
-                                    <th>Node</th>
-                                    <th>Kind</th>
-                                    <th>Value</th>
+                                    <th>{t('backfill.node')}</th>
+                                    <th>{t('backfill.kind')}</th>
+                                    <th>{t('backfill.value')}</th>
                                     <th></th>
                                 </tr>
                             </thead>
@@ -151,7 +150,7 @@ export default function BackfillModal({ pipelineId, pipelineName, workspacePath,
                                                 disabled={e.editable === false}
                                                 title={
                                                     e.editable === false
-                                                        ? `A ${e.kind} node does not resume from a hand-written value. Clear it to start that node over.`
+                                                        ? t('backfill.cannotResume', { kind: e.kind })
                                                         : undefined
                                                 }
                                                 value={drafts[e.node_id] ?? ''}
@@ -174,18 +173,18 @@ export default function BackfillModal({ pipelineId, pipelineName, workspacePath,
                                                     (drafts[e.node_id] ?? e.value) === e.value
                                                 }
                                                 onClick={() => save(e)}
-                                                title="Save watermark"
+                                                title={t('backfill.saveWatermark')}
                                             >
-                                                <Save size={13} /> Save
+                                                <Save size={13} /> {t('common.save')}
                                             </button>
                                             <button
                                                 type="button"
                                                 className="backfill-btn backfill-btn-danger"
                                                 disabled={busy === e.node_id}
                                                 onClick={() => clear(e)}
-                                                title="Clear state (full reload next run)"
+                                                title={t('backfill.clearState')}
                                             >
-                                                <Trash2 size={13} /> Clear
+                                                <Trash2 size={13} /> {t('backfill.clear')}
                                             </button>
                                         </td>
                                     </tr>
@@ -195,7 +194,7 @@ export default function BackfillModal({ pipelineId, pipelineName, workspacePath,
                     )}
 
                     <button type="button" className="backfill-refresh" onClick={() => void reload()}>
-                        <RotateCcw size={13} /> Refresh
+                        <RotateCcw size={13} /> {t('backfill.refresh')}
                     </button>
                 </div>
             </div>

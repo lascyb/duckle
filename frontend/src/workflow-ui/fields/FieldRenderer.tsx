@@ -25,7 +25,7 @@ import { RoutineRefField } from './RoutineRefField';
 import { SnapshotPickerField } from './SnapshotPickerField';
 import { PipelineRefField } from './PipelineRefField';
 import { FieldContext } from './FieldContext';
-import { tManifestField } from '../../i18n/catalog';
+import { tManifestField, tManifestText } from '../../i18n/catalog';
 import { buildContextVars, builtinVars } from '../../run-resolve';
 import type { ContextPayload } from '../../repo-types';
 
@@ -62,6 +62,10 @@ export default function FieldRenderer({ field, value, onChange }: Props) {
         placeholder: field.placeholder
             ? tManifestField(t, componentId, field.key, 'placeholder', field.placeholder)
             : field.placeholder,
+        options: field.options?.map(o => ({
+            ...o,
+            label: tManifestText(t, 'option', o.label),
+        })),
     };
     return (
         <div className="form-field">

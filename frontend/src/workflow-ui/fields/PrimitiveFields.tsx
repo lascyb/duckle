@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import type { Field } from './types';
 import { connectionPlaceholder, useConnectionSupplied } from './useConnectionSupplied';
@@ -15,6 +16,7 @@ export function isSecretField(field: Field): boolean {
 }
 
 export function TextField({ field, value, onChange }: Props<string>) {
+    const { t } = useTranslation();
     const secret = isSecretField(field);
     const [reveal, setReveal] = useState(false);
     // Shown, never stored. See useConnectionSupplied.
@@ -47,11 +49,11 @@ export function TextField({ field, value, onChange }: Props<string>) {
                 type="button"
                 className="field-secret-toggle"
                 onClick={() => setReveal(r => !r)}
-                aria-label={reveal ? 'Hide' : 'Show'}
-                title={reveal ? 'Hide' : 'Show'}
+                aria-label={reveal ? t('fields.hide') : t('fields.show')}
+                title={reveal ? t('fields.hide') : t('fields.show')}
                 tabIndex={-1}
             >
-                {reveal ? 'Hide' : 'Show'}
+                {reveal ? t('fields.hide') : t('fields.show')}
             </button>
         </div>
     );
@@ -113,6 +115,7 @@ export function IntegerField({ field, value, onChange }: Props<number>) {
 }
 
 export function BoolField({ field, value, onChange }: Props<boolean>) {
+    const { t } = useTranslation();
     return (
         <label className="field-toggle">
             <input
@@ -120,7 +123,7 @@ export function BoolField({ field, value, onChange }: Props<boolean>) {
                 checked={value ?? false}
                 onChange={e => onChange(e.target.checked)}
             />
-            <span className="field-toggle-label">{field.placeholder ?? 'Enabled'}</span>
+            <span className="field-toggle-label">{field.placeholder ?? t('fields.enabled')}</span>
         </label>
     );
 }

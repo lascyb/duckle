@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Folder, FolderOpen, Workflow } from 'lucide-react';
@@ -8,6 +9,7 @@ type Props = {
 };
 
 export default function WorkspacePickerModal({ onPicked }: Props) {
+    const { t } = useTranslation();
     const [picking, setPicking] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -36,27 +38,25 @@ export default function WorkspacePickerModal({ onPicked }: Props) {
                         <Workflow size={28} />
                     </div>
                     <div className="modal-workspace-titles">
-                        <div className="modal-title">Welcome to Duckle</div>
-                        <div className="modal-subtitle">Pick a folder to store your workspace</div>
+                        <div className="modal-title">{t('workspacePicker.title')}</div>
+                        <div className="modal-subtitle">{t('workspacePicker.pickFolder')}</div>
                     </div>
                 </div>
 
                 <div className="modal-body modal-workspace-body">
                     <p className="modal-workspace-lead">
-                        Duckle keeps your pipelines, saved connections, contexts, routines, and
-                        documentation in a regular folder on disk. Everything is plain JSON so it
-                        plays nicely with version control.
+                        {t('workspacePicker.intro')}
                     </p>
 
                     <div className="modal-workspace-features">
                         <Feature
                             icon={<Folder size={14} />}
-                            title="Pick an existing folder"
+                            title="{t('workspacePicker.pickExisting')}"
                             description="If you already have a Duckle workspace, point at the same folder and your saved state loads automatically."
                         />
                         <Feature
                             icon={<FolderOpen size={14} />}
-                            title="Or choose a new empty folder"
+                            title="{t('workspacePicker.pickNew')}"
                             description="Duckle will create workspace.json on first save. Use any folder - a fresh one, your Documents folder, anywhere."
                         />
                     </div>

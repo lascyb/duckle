@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -68,15 +69,16 @@ const MISFIRE_CHOICES: { value: Draft['misfire']; label: string }[] = [
     { value: 'all', label: 'Run each of them, oldest first' },
 ];
 
-const CRON_PRESETS: { label: string; expr: string }[] = [
-    { label: 'Every minute', expr: '0 * * * * *' },
-    { label: 'Every 5 minutes', expr: '0 */5 * * * *' },
-    { label: 'Every hour', expr: '0 0 * * * *' },
-    { label: 'Every day at 03:00', expr: '0 0 3 * * *' },
-    { label: 'Mon-Fri at 08:00', expr: '0 0 8 * * Mon-Fri' },
+const CRON_PRESETS: { id: 'everyMinute' | 'every5Minutes' | 'everyHour' | 'everyDay0300' | 'monFri0800'; label: string; expr: string }[] = [
+    { id: 'everyMinute', label: 'Every minute', expr: '0 * * * * *' },
+    { id: 'every5Minutes', label: 'Every 5 minutes', expr: '0 */5 * * * *' },
+    { id: 'everyHour', label: 'Every hour', expr: '0 0 * * * *' },
+    { id: 'everyDay0300', label: 'Every day at 03:00', expr: '0 0 3 * * *' },
+    { id: 'monFri0800', label: 'Mon-Fri at 08:00', expr: '0 0 8 * * Mon-Fri' },
 ];
 
 export default function ScheduleEditorModal({
+    const { t } = useTranslation();
     declared = {},
     pipelineId,
     pipelineName,
@@ -124,7 +126,7 @@ export default function ScheduleEditorModal({
     const startNew = () => {
         setEditing({
             id: '',
-            name: 'New schedule',
+            name: t('schedule.defaultName'),
             enabled: true,
             mode: 'interval',
             cronExpr: '0 0 * * * *',
@@ -246,17 +248,16 @@ export default function ScheduleEditorModal({
                     <div className="modal-title-row">
                         <AlarmClock size={16} className="modal-title-icon" />
                         <div>
-                            <div className="modal-title">Schedules</div>
+                            <div className="modal-title">{t('schedule.title')}</div>
                             <div className="modal-subtitle">
-                                Pipeline: <b>{pipelineName}</b>
+                                {t('schedule.pipeline')} <b>{pipelineName}</b>
                             </div>
                             {isWebBackend() ? (
                                 // This editor stores schedules but does not fire
                                 // them; without saying so a saved schedule looks
                                 // armed and never runs.
                                 <div className="modal-subtitle">
-                                    Saved to this workspace. They fire where{' '}
-                                    <code>duckle-runner serve</code> runs, not in this editor.
+{t('schedule.savedHint', { runner: 'duckle-runner serve' })}
                                 </div>
                             ) : null}
                         </div>
@@ -265,7 +266,7 @@ export default function ScheduleEditorModal({
                         type="button"
                         className="modal-close"
                         onClick={onClose}
-                        aria-label="Close"
+                        aria-label={t('common.close')}
                     >
                         <X size={16} />
                     </button>
@@ -286,26 +287,23 @@ export default function ScheduleEditorModal({
                         <>
                             <div className="schedule-list">
                                 {loading ? (
-                                    <div className="schedule-empty">Loading…</div>
+                                    <div className="schedule-empty">{t('schedule.loading')}</div>
                                 ) : loadError ? (
                                     // Never "no schedules" when the truth is
                                     // "the file would not open": they are still
                                     // in it, and nothing here overwrites it.
                                     <div className="schedule-load-error">
-                                        <b>Your schedules could not be read.</b>
+                                        <b>{t('schedule.couldNotRead')}</b>
                                         <div className="schedule-load-error-detail">
                                             {loadError}
                                         </div>
                                         <div className="schedule-load-error-hint">
-                                            They are still in <code>schedules.json</code> in this
-                                            workspace, and nothing here will overwrite it. Repair
-                                            that file and reopen this window.
+                                            {t('schedule.stillInFile', { file: 'schedules.json' })}
                                         </div>
                                     </div>
                                 ) : schedules.length === 0 ? (
                                     <div className="schedule-empty">
-                                        No schedules yet. Click <b>+ New schedule</b> to set one
-                                        up.
+{t('schedule.emptyPrefix')} <b>+ {t('schedule.new')}</b> {t('schedule.emptySuffix')}
                                     </div>
                                 ) : (
                                     schedules.map(s => (
@@ -329,14 +327,14 @@ export default function ScheduleEditorModal({
                                 // offers a door that cannot open: every save
                                 // re-reads the file and fails the same way.
                                 disabled={busy || !!loadError}
-                                title={loadError ? 'Repair schedules.json first' : undefined}
+                                title={loadError ? t('schedule.repairFirst') : undefined}
                             >
-                                <Plus size={13} /> New schedule
+                                <Plus size={13} /> {t('schedule.new')}
                             </button>
 
                             {history.length > 0 ? (
                                 <div className="run-history">
-                                    <div className="run-history-title">Recent runs</div>
+                                    <div className="run-history-title">{t('schedule.recentRuns')}</div>
                                     <div className="run-history-list">
                                         {history.slice(0, 12).map((r, i) => (
                                             <div
@@ -361,7 +359,7 @@ export default function ScheduleEditorModal({
                                                         className="run-history-err"
                                                         title={r.error}
                                                     >
-                                                        failed
+                                                        {t('schedule.failed')}
                                                     </span>
                                                 ) : null}
                                             </div>
@@ -391,6 +389,7 @@ function ScheduleRow({
     onRunNow: () => void;
     busy: boolean;
 }) {
+    const { t } = useTranslation();
     const summary = useMemo(() => describeKind(schedule.kind), [schedule.kind]);
     return (
         <div className={'schedule-row' + (schedule.enabled ? '' : ' is-disabled')}>
@@ -398,9 +397,9 @@ function ScheduleRow({
                 <div className="schedule-row-header">
                     <span className="schedule-row-name">{schedule.name}</span>
                     {schedule.enabled ? (
-                        <span className="schedule-row-pill enabled">enabled</span>
+                        <span className="schedule-row-pill enabled">{t('schedule.enabledStatus')}</span>
                     ) : (
-                        <span className="schedule-row-pill">paused</span>
+                        <span className="schedule-row-pill">{t('schedule.paused')}</span>
                     )}
                 </div>
                 <div className="schedule-row-detail">
@@ -416,12 +415,12 @@ function ScheduleRow({
                 <div className="schedule-row-meta">
                     {schedule.next_run_at ? (
                         <span>
-                            Next: <b>{formatTime(schedule.next_run_at)}</b>
+                            {t('schedule.next')} <b>{formatTime(schedule.next_run_at)}</b>
                         </span>
                     ) : null}
                     {schedule.last_run_at ? (
                         <span>
-                            Last: <b>{formatTime(schedule.last_run_at)}</b>
+                            {t('schedule.last')} <b>{formatTime(schedule.last_run_at)}</b>
                             {schedule.last_run_status
                                 ? ' · ' + schedule.last_run_status
                                 : ''}
@@ -438,7 +437,7 @@ function ScheduleRow({
                     className="btn btn-icon"
                     onClick={onRunNow}
                     disabled={busy}
-                    title="Run now"
+                    title={t('schedule.runNow')}
                 >
                     <Play size={12} />
                 </button>
@@ -447,7 +446,7 @@ function ScheduleRow({
                     className="btn btn-icon"
                     onClick={onEdit}
                     disabled={busy}
-                    title="Edit"
+                    title={t('schedule.edit')}
                 >
                     <Pencil size={12} />
                 </button>
@@ -456,7 +455,7 @@ function ScheduleRow({
                     className="btn btn-icon btn-icon-danger"
                     onClick={onDelete}
                     disabled={busy}
-                    title="Delete"
+                    title={t('schedule.delete')}
                 >
                     <Trash2 size={12} />
                 </button>
@@ -482,11 +481,12 @@ function ScheduleForm({
     busy: boolean;
     error: string | null;
 }) {
+    const { t } = useTranslation();
     const declaredNames = Object.keys(declared);
     return (
         <div className="schedule-form">
             <div className="modal-field">
-                <label className="modal-field-label">Name</label>
+                <label className="modal-field-label">{t('schedule.name')}</label>
                 <input
                     type="text"
                     className="modal-input"
@@ -495,7 +495,7 @@ function ScheduleForm({
                 />
             </div>
             <div className="modal-field">
-                <label className="modal-field-label">Trigger</label>
+                <label className="modal-field-label">{t('schedule.trigger')}</label>
                 <div className="schedule-mode-toggle">
                     <button
                         type="button"
@@ -505,7 +505,7 @@ function ScheduleForm({
                         }
                         onClick={() => onChange({ ...draft, mode: 'interval' })}
                     >
-                        <Repeat size={12} /> Every N
+                        <Repeat size={12} /> {t('schedule.everyN')}
                     </button>
                     <button
                         type="button"
@@ -515,7 +515,7 @@ function ScheduleForm({
                         }
                         onClick={() => onChange({ ...draft, mode: 'cron' })}
                     >
-                        <CalendarClock size={12} /> Cron
+                        <CalendarClock size={12} /> {t('schedule.cron')}
                     </button>
                     <button
                         type="button"
@@ -525,14 +525,14 @@ function ScheduleForm({
                         }
                         onClick={() => onChange({ ...draft, mode: 'file_watch' })}
                     >
-                        <Eye size={12} /> File watch
+                        <Eye size={12} /> {t('schedule.fileWatch')}
                     </button>
                 </div>
             </div>
             {draft.mode === 'file_watch' ? (
                 <>
                     <div className="modal-field">
-                        <label className="modal-field-label">Watch path</label>
+                        <label className="modal-field-label">{t('schedule.watchPath')}</label>
                         <div className="schedule-watch-row">
                             <input
                                 type="text"
@@ -550,7 +550,7 @@ function ScheduleForm({
                                     if (picked) onChange({ ...draft, watchPath: picked });
                                 }}
                             >
-                                <FolderOpen size={13} /> Browse
+                                <FolderOpen size={13} /> {t('schedule.browse')}
                             </button>
                         </div>
                     </div>
@@ -563,22 +563,20 @@ function ScheduleForm({
                                     onChange({ ...draft, watchRecursive: e.target.checked })
                                 }
                             />
-                            Watch subfolders recursively
+                            {t('schedule.watchRecursive')}
                         </label>
                     </div>
                     <div className="modal-tip">
                         <span>
-                            The pipeline runs ~2s after any change under the watched path
-                            (create / modify / delete), debounced so a burst of writes triggers
-                            one run.
+                            {t('schedule.watchHelp')}
                         </span>
                     </div>
                 </>
             ) : draft.mode === 'interval' ? (
                 <div className="modal-field">
-                    <label className="modal-field-label">Interval</label>
+                    <label className="modal-field-label">{t('schedule.interval')}</label>
                     <div className="schedule-interval-row">
-                        <span>Every</span>
+                        <span>{t('schedule.every')}</span>
                         <input
                             type="number"
                             className="modal-input schedule-interval-value"
@@ -601,21 +599,20 @@ function ScheduleForm({
                                 })
                             }
                         >
-                            <option value="seconds">seconds</option>
-                            <option value="minutes">minutes</option>
-                            <option value="hours">hours</option>
-                            <option value="days">days</option>
+                            <option value="seconds">{t('schedule.seconds')}</option>
+                            <option value="minutes">{t('schedule.minutes')}</option>
+                            <option value="hours">{t('schedule.hours')}</option>
+                            <option value="days">{t('schedule.days')}</option>
                         </select>
                     </div>
                     <p className="modal-field-hint">
-                        On the clock, in UTC: every 15 minutes means :00, :15, :30 and :45, and every
-                        day means midnight.
+                        {t('schedule.onTheClock')}
                     </p>
                 </div>
             ) : (
                 <>
                     <div className="modal-field">
-                        <label className="modal-field-label">Cron expression</label>
+                        <label className="modal-field-label">{t('schedule.cronExpression')}</label>
                         <input
                             type="text"
                             className="modal-input"
@@ -626,7 +623,7 @@ function ScheduleForm({
                         />
                     </div>
                     <div className="modal-field">
-                        <label className="modal-field-label">Presets</label>
+                        <label className="modal-field-label">{t('schedule.presets')}</label>
                         <div className="schedule-presets">
                             {CRON_PRESETS.map(p => (
                                 <button
@@ -635,7 +632,7 @@ function ScheduleForm({
                                     className="schedule-preset"
                                     onClick={() => onChange({ ...draft, cronExpr: p.expr })}
                                 >
-                                    {p.label}
+                                    {t(`schedule.preset.${p.id}`, { defaultValue: p.label })}
                                 </button>
                             ))}
                         </div>
@@ -644,7 +641,7 @@ function ScheduleForm({
             )}
             {declaredNames.length > 0 && (
                 <div className="modal-field">
-                    <label className="modal-field-label">Parameters</label>
+                    <label className="modal-field-label">{t('schedule.parameters')}</label>
                     {declaredNames.map(name => (
                         <label key={name} className="run-param">
                             <span className="run-param-name">
@@ -663,12 +660,12 @@ function ScheduleForm({
                         </label>
                     ))}
                     <span className="run-param-hint">
-                        Given to every run of this schedule. A blank field uses the pipeline&apos;s default.
+                        {t('schedule.parametersHelp')}
                     </span>
                 </div>
             )}
             <div className="modal-field">
-                <label className="modal-field-label">If the last run is still going</label>
+                <label className="modal-field-label">{t('schedule.ifLastRunGoing')}</label>
                 <select
                     className="modal-input modal-select"
                     value={draft.overlap}
@@ -676,18 +673,17 @@ function ScheduleForm({
                 >
                     {OVERLAP_CHOICES.map(c => (
                         <option key={c.value} value={c.value}>
-                            {c.label}
+                            {t(`schedule.overlap.${c.value}`, { defaultValue: c.label })}
                         </option>
                     ))}
                 </select>
                 <p className="modal-field-hint">
-                    Only one run waits at a time. Stopping the current run ends only a run a schedule
-                    started, never one started with Run now.
+                    {t('schedule.overlapHelp')}
                 </p>
             </div>
             {draft.mode === 'cron' ? (
                 <div className="modal-field">
-                    <label className="modal-field-label">Times missed while Duckle was closed or asleep</label>
+                    <label className="modal-field-label">{t('schedule.misfireLabel')}</label>
                     <select
                         className="modal-input modal-select"
                         value={draft.misfire}
@@ -695,13 +691,12 @@ function ScheduleForm({
                     >
                         {MISFIRE_CHOICES.map(c => (
                             <option key={c.value} value={c.value}>
-                                {c.label}
+                                {t(`schedule.misfire.${c.value}`, { defaultValue: c.label })}
                             </option>
                         ))}
                     </select>
                     <p className="modal-field-hint">
-                        After a sleep, the time it was waiting for still runs, and this decides the ones
-                        after it. Running each stops at 31 runs and 45 days back, by default.
+                        {t('schedule.misfireHelp')}
                     </p>
                 </div>
             ) : null}
@@ -712,7 +707,7 @@ function ScheduleForm({
                         checked={draft.enabled}
                         onChange={e => onChange({ ...draft, enabled: e.target.checked })}
                     />
-                    Enabled
+                    {t('schedule.enabled')}
                 </label>
             </div>
             {error ? <div className="modal-error">{error}</div> : null}
@@ -723,7 +718,7 @@ function ScheduleForm({
                     onClick={onCancel}
                     disabled={busy}
                 >
-                    Cancel
+                    {t('common.cancel')}
                 </button>
                 <button
                     type="button"
@@ -731,7 +726,7 @@ function ScheduleForm({
                     onClick={onSave}
                     disabled={busy}
                 >
-                    {busy ? 'Saving…' : 'Save schedule'}
+                    {busy ? t('schedule.saving') : t('schedule.save')}
                 </button>
             </div>
         </div>
@@ -762,10 +757,10 @@ function joinInterval(value: number, unit: 'seconds' | 'minutes' | 'hours' | 'da
 }
 
 function describeKind(kind: ScheduleKind): string {
-    if (kind.type === 'cron') return `Cron: ${kind.expr}`;
-    if (kind.type === 'file_watch') return `Watch: ${kind.path}`;
+    if (kind.type === 'cron') return i18n.t('schedule.summaryCron', { expr: kind.expr });
+    if (kind.type === 'file_watch') return i18n.t('schedule.summaryWatch', { path: kind.path });
     const { value, unit } = splitInterval(kind.seconds);
-    return `Every ${value} ${unit}`;
+    return i18n.t('schedule.summaryEvery', { value, unit: i18n.t(`schedule.${unit}`) });
 }
 
 async function pickWatchPath(): Promise<string | null> {
@@ -775,7 +770,7 @@ async function pickWatchPath(): Promise<string | null> {
         const picked = await open({
             directory: true,
             multiple: false,
-            title: 'Choose a folder to watch',
+            title: i18n.t('schedule.chooseFolder'),
         });
         return typeof picked === 'string' ? picked : null;
     } catch {
@@ -789,7 +784,7 @@ function formatTime(iso: string): string {
         const now = Date.now();
         const delta = d.getTime() - now;
         const abs = Math.abs(delta);
-        if (abs < 60_000) return delta > 0 ? 'in <1 min' : 'just now';
+        if (abs < 60_000) return delta > 0 ? i18n.t('schedule.time.inLt1Min') : i18n.t('schedule.time.justNow');
         // Countdowns keep the minutes remainder so a next-run time can be
         // checked against the cron expression that produced it (issue #194):
         // "in 1 h 5 min", not a truncated "in 1 h". Round to the nearest whole
@@ -802,16 +797,16 @@ function formatTime(iso: string): string {
             const totalMin = Math.round(abs / 60_000);
             const h = Math.floor(totalMin / 60);
             const m = totalMin % 60;
-            if (h === 0) return `in ${m} min`;
-            return m > 0 ? `in ${h} h ${m} min` : `in ${h} h`;
+            if (h === 0) return i18n.t('schedule.time.inMin', { m });
+            return m > 0 ? i18n.t('schedule.time.inHourMin', { h, m }) : i18n.t('schedule.time.inHour', { h });
         }
         if (abs < 3_600_000) {
             const m = Math.round(abs / 60_000);
-            return `${m} min ago`;
+            return i18n.t('schedule.time.minAgo', { m });
         }
         if (abs < 86_400_000) {
             const h = Math.round(abs / 3_600_000);
-            return `${h} h ago`;
+            return i18n.t('schedule.time.hourAgo', { h });
         }
         return d.toLocaleString();
     } catch {

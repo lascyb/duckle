@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Code2, Save, X } from 'lucide-react';
@@ -48,6 +49,7 @@ function prismLanguageFor(lang: RoutineLanguage): Prism.Grammar {
 }
 
 export default function RoutineEditorModal({ item, onSave, onCancel }: Props) {
+    const { t } = useTranslation();
     const initial = item?.payload as RoutinePayload | undefined;
     const [name, setName] = useState(item?.name ?? '');
     const [language, setLanguage] = useState<RoutineLanguage>(initial?.language ?? 'python');
@@ -95,10 +97,10 @@ export default function RoutineEditorModal({ item, onSave, onCancel }: Props) {
                         <Code2 size={16} className="modal-title-icon" />
                         <div>
                             <div className="modal-title">
-                                {item ? 'Edit routine' : 'New routine'}
+                                {item ? t('routineEditor.titleEdit') : t('routineEditor.titleNew')}
                             </div>
                             <div className="modal-subtitle">
-                                Reusable helper code referenced from custom-code nodes
+                                {t('routineEditor.intro')}
                             </div>
                         </div>
                     </div>
@@ -106,7 +108,7 @@ export default function RoutineEditorModal({ item, onSave, onCancel }: Props) {
                         type="button"
                         className="modal-close"
                         onClick={onCancel}
-                        aria-label="Close"
+                        aria-label={t('common.close')}
                     >
                         <X size={16} />
                     </button>
@@ -115,19 +117,19 @@ export default function RoutineEditorModal({ item, onSave, onCancel }: Props) {
                 <div className="modal-body modal-doc-body">
                     <div className="connection-field-grid">
                         <div className="modal-field">
-                            <label className="modal-field-label">Routine name</label>
+                            <label className="modal-field-label">{t('routineEditor.name')}</label>
                             <input
                                 ref={nameRef}
                                 type="text"
                                 className="modal-input"
                                 value={name}
-                                placeholder="e.g. normalize_phone"
+                                placeholder={t('routineEditor.namePlaceholder')}
                                 onChange={e => setName(e.target.value)}
                                 spellCheck={false}
                             />
                         </div>
                         <div className="modal-field">
-                            <label className="modal-field-label">Language</label>
+                            <label className="modal-field-label">{t('routineEditor.language')}</label>
                             <select
                                 className="modal-input modal-select"
                                 value={language}
@@ -145,12 +147,12 @@ export default function RoutineEditorModal({ item, onSave, onCancel }: Props) {
                     </div>
 
                     <div className="modal-field">
-                        <label className="modal-field-label">Description (optional)</label>
+                        <label className="modal-field-label">{t('routineEditor.description')}</label>
                         <input
                             type="text"
                             className="modal-input"
                             value={description}
-                            placeholder="What does this routine do?"
+                            placeholder={t('routineEditor.whatFor')}
                             onChange={e => setDescription(e.target.value)}
                             spellCheck={false}
                         />
@@ -170,7 +172,7 @@ export default function RoutineEditorModal({ item, onSave, onCancel }: Props) {
 
                 <div className="modal-footer">
                     <button type="button" className="btn btn-secondary" onClick={onCancel}>
-                        Cancel
+                        {t('common.cancel')}
                     </button>
                     <button
                         type="button"
@@ -179,7 +181,7 @@ export default function RoutineEditorModal({ item, onSave, onCancel }: Props) {
                         disabled={!canSave}
                     >
                         <Save size={13} />
-                        Save
+                        {t('common.save')}
                     </button>
                 </div>
             </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { SlidersHorizontal, X } from 'lucide-react';
@@ -32,6 +33,7 @@ export default function RunParametersModal({
     onSubmit,
     onCancel,
 }: Props) {
+    const { t } = useTranslation();
     const declaredNames = Object.keys(declared);
     const [values, setValues] = useState<Record<string, string>>(() => ({ ...prefill }));
     const set = (name: string, value: string) => setValues(v => ({ ...v, [name]: value }));
@@ -62,9 +64,9 @@ export default function RunParametersModal({
                     <div className="modal-title-row">
                         <SlidersHorizontal size={16} className="modal-title-icon" />
                         <div>
-                            <div className="modal-title">Run parameters</div>
+                            <div className="modal-title">{t('runParameters.title')}</div>
                             <div className="modal-subtitle">
-                                Pipeline: <b>{pipelineName}</b>
+                                {t('runParameters.pipeline')} <b>{pipelineName}</b>
                             </div>
                         </div>
                     </div>
@@ -72,7 +74,7 @@ export default function RunParametersModal({
                         type="button"
                         className="modal-close"
                         onClick={onCancel}
-                        aria-label="Close"
+                        aria-label={t('common.close')}
                     >
                         <X size={16} />
                     </button>
@@ -88,7 +90,7 @@ export default function RunParametersModal({
                     >
                         {declaredNames.length > 0 && (
                             <p style={{ margin: '0 0 2px', fontSize: '1rem', opacity: 0.8 }}>
-                                This pipeline takes these parameters. A blank field uses its default.
+                                {t('runParameters.declaredHelp')}
                             </p>
                         )}
                         {declaredNames.map((name, i) => (
@@ -110,8 +112,7 @@ export default function RunParametersModal({
                         ))}
                         {paramNames.length > 0 && (
                             <p style={{ margin: '4px 0 2px', fontSize: '1rem', opacity: 0.8 }}>
-                                This pipeline references variables that no context provides. Set a value for
-                                this run, or leave a field blank to keep the placeholder unresolved.
+                                {t('runParameters.undeclaredHelp')}
                             </p>
                         )}
                         {paramNames.map((name, i) => (
@@ -134,10 +135,10 @@ export default function RunParametersModal({
 
                 <div className="modal-footer">
                     <button type="button" className="btn btn-secondary" onClick={onCancel}>
-                        Cancel
+                        {t('common.cancel')}
                     </button>
                     <button type="button" className="btn btn-primary" onClick={submit}>
-                        Run
+                        {t('runParameters.run')}
                     </button>
                 </div>
             </div>
@@ -175,7 +176,8 @@ export function ParamControl({
     onChange: (v: string) => void;
     autoFocus: boolean;
 }) {
-    const blank = spec.default !== undefined ? `Default (${spec.default})` : spec.required ? 'Choose...' : 'None';
+    const { t } = useTranslation();
+    const blank = spec.default !== undefined ? t('runParameters.default', { value: spec.default }) : spec.required ? t('runParameters.choose') : t('runParameters.none');
     if (spec.enum && spec.enum.length > 0) {
         return (
             <select className="modal-input" value={value} onChange={e => onChange(e.target.value)} autoFocus={autoFocus}>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RotateCcw, Trash2, X } from 'lucide-react';
@@ -20,6 +21,7 @@ function deletedWhen(iso: string): string {
 /** The recycle bin: what was deleted from the project tree, to put back or to
  * delete for good. Deleting for good asks twice, because it cannot be undone. */
 export default function RecycleBinModal({ workspace, repo, onClose, onRestored }: Props) {
+    const { t } = useTranslation();
     const [entries, setEntries] = useState<TrashEntry[] | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
@@ -67,19 +69,18 @@ export default function RecycleBinModal({ workspace, repo, onClose, onRestored }
         >
             <div className="modal recycle-bin">
                 <div className="modal-header">
-                    <div className="modal-title">Recycle bin</div>
-                    <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
+                    <div className="modal-title">{t('recycleBin.title')}</div>
+                    <button type="button" className="modal-close" onClick={onClose} aria-label={t('common.close')}>
                         <X size={16} />
                     </button>
                 </div>
                 <div className="modal-body">
                     {error ? <div className="recycle-bin-error">{error}</div> : null}
                     {entries === null ? (
-                        <div className="modal-field-hint">Loading…</div>
+                        <div className="modal-field-hint">{t('common.loading')}</div>
                     ) : batches.length === 0 ? (
                         <div className="modal-field-hint">
-                            The bin is empty. A pipeline, folder, connection or other item you delete
-                            comes here, and can be put back.
+                            {t('recycleBin.empty')}
                         </div>
                     ) : (
                         <ul className="recycle-bin-list">

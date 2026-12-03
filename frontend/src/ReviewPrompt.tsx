@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { openExternal } from './tauri-io';
 
@@ -23,6 +24,7 @@ const SNOOZE_KEY = 'duckle.reviewPrompt.snooze'; // sessionStorage: '1'
 const DELAY_MS = 30_000;
 
 export function ReviewPrompt() {
+    const { t } = useTranslation();
     const [show, setShow] = useState(
         typeof window !== 'undefined' &&
             window.localStorage?.getItem('duckle.previewReviewPrompt') === '1',
@@ -55,29 +57,29 @@ export function ReviewPrompt() {
     };
 
     return (
-        <div className="review-prompt" role="dialog" aria-label="Enjoying Duckle?">
+        <div className="review-prompt" role="dialog" aria-label={t('review.title')}>
             <button
                 type="button"
                 className="review-prompt-x"
-                aria-label="Close"
-                title="Close"
+                aria-label={t('common.close')}
+                title={t('common.close')}
                 onClick={later}
             >
                 ×
             </button>
-            <div className="review-prompt-title">Enjoying Duckle?</div>
+            <div className="review-prompt-title">{t('review.title')}</div>
             <div className="review-prompt-body">
-                If Duckle's been useful, a quick review on G2 really helps others find it.
+                {t('review.body')}
             </div>
             <div className="review-prompt-actions">
                 <button type="button" className="review-prompt-cta" onClick={review}>
-                    Review
+                    {t('review.review')}
                 </button>
                 <button type="button" className="review-prompt-link" onClick={later}>
-                    Remind me later
+                    {t('review.later')}
                 </button>
                 <button type="button" className="review-prompt-link" onClick={never}>
-                    No thanks
+                    {t('review.noThanks')}
                 </button>
             </div>
         </div>

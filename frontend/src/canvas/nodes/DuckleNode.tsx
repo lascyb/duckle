@@ -1,5 +1,6 @@
 import { useContext, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { tManifestText } from '../../i18n/catalog';
 import {
     Handle,
     Position,
@@ -217,6 +218,7 @@ function RunStatusBadge({ status }: { status: 'running' | 'ok' | 'error' }) {
 }
 
 function PortRow({ port, side }: { port: PortDef; side: 'input' | 'output' }) {
+    const { t } = useTranslation();
     const meta = metaFor(port.type);
     const isInput = side === 'input';
 
@@ -247,11 +249,11 @@ function PortRow({ port, side }: { port: PortDef; side: 'input' | 'output' }) {
                         style={{ background: meta.color }}
                         aria-hidden="true"
                     />
-                    <span className="node-port-label">{port.label}</span>
+                    <span className="node-port-label">{tManifestText(t, 'port', port.label)}</span>
                 </>
             ) : (
                 <>
-                    <span className="node-port-label">{port.label}</span>
+                    <span className="node-port-label">{tManifestText(t, 'port', port.label)}</span>
                     <span
                         className="node-port-dot"
                         style={{ background: meta.color }}

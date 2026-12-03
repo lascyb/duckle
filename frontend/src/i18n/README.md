@@ -37,13 +37,17 @@ These surfaces are wrapped with `useTranslation()` (or `i18n.t()` for non-React 
 - Home launcher groups and tiles
 - Settings, Git panel, guided tour, first-run setup wizard
 - Validation messages, new-pipeline dialog, and delete confirmation
+- Schedule, lineage, catalog, deploy, plans, plan preview, backfill, recycle bin, workspace picker
+- Visual mapper, edge/breakpoint editors, connection-type picker, quick-add, run parameters
+- Document and routine editors, project tree menus, update banner, review prompt
+- Property-panel field labels, descriptions, placeholders, select options, section titles, and node port labels
 
-Property-panel field labels look up `manifest.<componentId>.fields.<key>.label`, then `manifest.common.<key>.label`, then the English source string. Add keys incrementally; nothing breaks while a field is still untranslated.
+Property-panel field strings look up `manifest.<componentId>.fields.<key>.<part>`, then `manifest.common.<key>.<part>`, then `manifest.text.<part>.<slug>` (a unique-English-string map), then the English source string. Add keys incrementally; nothing breaks while a field is still untranslated.
 
 Still hardcoded English (follow-ups):
-- Many remaining modals (schedule, lineage, catalog, connection/context editors, visual mapper, etc.)
-- Manifest field labels and help text for most components (the lookup is in place)
-- Some canvas and run-view chrome
+- Connection and context editors, engine setup, trust score, MCP, and build-pipeline dialogs
+- Canvas context menus, run/history/tests views, schema editor, and most field-widget chrome
+- Manifest field *descriptions* (labels, sections, options, ports, and instructional placeholders are translated)
 
 When you wrap a new surface:
 1. Add the English string to `en.json` under the relevant namespace (`common`, `topbar`, `chat`, `palette`, or add a new one).

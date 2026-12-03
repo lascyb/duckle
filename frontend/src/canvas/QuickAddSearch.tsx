@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { searchComponents, type ComponentDef } from '../workflow-ui/palette-data';
 import ComponentIcon from '../workflow-ui/ComponentIcon';
@@ -15,6 +16,7 @@ export function QuickAddSearch({
     onClose: () => void;
 }) {
     const [query, setQuery] = useState(initialQuery);
+    const { t } = useTranslation();
     const [active, setActive] = useState(0);
     const inputRef = useRef<HTMLInputElement>(null);
 
@@ -58,15 +60,15 @@ export function QuickAddSearch({
                     ref={inputRef}
                     className="quick-add-input"
                     value={query}
-                    placeholder="Search components..."
+                    placeholder={t('quickAdd.search')}
                     onChange={e => setQuery(e.target.value)}
                     onKeyDown={onKeyDown}
                     spellCheck={false}
-                    aria-label="Add a component"
+                    aria-label={t('quickAdd.title')}
                 />
                 <div className="quick-add-list" role="listbox">
                     {results.length === 0 ? (
-                        <div className="quick-add-empty">No components match "{query}".</div>
+                        <div className="quick-add-empty">{t('quickAdd.nothingMatches', { query })}</div>
                     ) : (
                         results.map((c, i) => (
                             <button
@@ -84,16 +86,16 @@ export function QuickAddSearch({
                                     size={15}
                                     className="quick-add-icon"
                                 />
-                                <span className="quick-add-label">{c.label}</span>
+                                <span className="quick-add-label">{t(`palette.components.${c.id}.label`, { defaultValue: c.label })}</span>
                                 <span className="quick-add-id">{c.id}</span>
                                 {c.availability !== 'available' ? (
-                                    <span className="quick-add-tag">{c.availability}</span>
+                                    <span className="quick-add-tag">{c.availability === 'preview' ? t('palette.preview') : c.availability === 'planned' ? t('palette.planned') : c.availability}</span>
                                 ) : null}
                             </button>
                         ))
                     )}
                 </div>
-                <div className="quick-add-hint">Enter to add &middot; Esc to close</div>
+                <div className="quick-add-hint">{t('quickAdd.hint')}</div>
             </div>
         </div>
     );

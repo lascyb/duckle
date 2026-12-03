@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye, FileText, Pencil, Save, X } from 'lucide-react';
@@ -42,6 +43,7 @@ WHERE status = 'paid';
 `;
 
 export default function DocumentEditorModal({ item, onSave, onCancel }: Props) {
+    const { t } = useTranslation();
     const initial = item?.payload as DocumentPayload | undefined;
     const [name, setName] = useState(item?.name ?? '');
     const [content, setContent] = useState(initial?.content ?? TEMPLATE);
@@ -77,9 +79,9 @@ export default function DocumentEditorModal({ item, onSave, onCancel }: Props) {
                         <FileText size={16} className="modal-title-icon" />
                         <div>
                             <div className="modal-title">
-                                {item ? 'Edit document' : 'New document'}
+                                {item ? t('documentEditor.titleEdit') : t('documentEditor.titleNew')}
                             </div>
-                            <div className="modal-subtitle">Markdown notes</div>
+                            <div className="modal-subtitle">{t('documentEditor.markdownNotes')}</div>
                         </div>
                     </div>
                     <div className="modal-mapper-header-actions">
@@ -91,7 +93,7 @@ export default function DocumentEditorModal({ item, onSave, onCancel }: Props) {
                                 }
                                 onClick={() => setMode('edit')}
                             >
-                                <Pencil size={11} /> Edit
+                                <Pencil size={11} /> {t('documentEditor.edit')}
                             </button>
                             <button
                                 type="button"
@@ -100,14 +102,14 @@ export default function DocumentEditorModal({ item, onSave, onCancel }: Props) {
                                 }
                                 onClick={() => setMode('preview')}
                             >
-                                <Eye size={11} /> Preview
+                                <Eye size={11} /> {t('documentEditor.preview')}
                             </button>
                         </div>
                         <button
                             type="button"
                             className="modal-close"
                             onClick={onCancel}
-                            aria-label="Close"
+                            aria-label={t('common.close')}
                         >
                             <X size={16} />
                         </button>
@@ -116,13 +118,13 @@ export default function DocumentEditorModal({ item, onSave, onCancel }: Props) {
 
                 <div className="modal-body modal-doc-body">
                     <div className="modal-field">
-                        <label className="modal-field-label">Document name</label>
+                        <label className="modal-field-label">{t('documentEditor.name')}</label>
                         <input
                             ref={nameRef}
                             type="text"
                             className="modal-input"
                             value={name}
-                            placeholder="e.g. orders_etl_runbook"
+                            placeholder={t('documentEditor.namePlaceholder')}
                             onChange={e => setName(e.target.value)}
                             spellCheck={false}
                         />
@@ -180,7 +182,7 @@ export default function DocumentEditorModal({ item, onSave, onCancel }: Props) {
 
                 <div className="modal-footer">
                     <button type="button" className="btn btn-secondary" onClick={onCancel}>
-                        Cancel
+                        {t('common.cancel')}
                     </button>
                     <button
                         type="button"
@@ -189,7 +191,7 @@ export default function DocumentEditorModal({ item, onSave, onCancel }: Props) {
                         disabled={!canSave}
                     >
                         <Save size={13} />
-                        Save
+                        {t('common.save')}
                     </button>
                 </div>
             </div>

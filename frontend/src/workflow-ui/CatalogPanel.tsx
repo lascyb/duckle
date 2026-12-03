@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { annotationPatch } from '../catalog-annotate';
 import { Library, RefreshCw, Search, Tag, User, X } from 'lucide-react';
@@ -20,12 +21,12 @@ function ago(iso: string): string {
     const then = Date.parse(iso);
     if (Number.isNaN(then)) return iso;
     const secs = Math.max(0, Math.round((Date.now() - then) / 1000));
-    if (secs < 90) return 'just now';
+    if (secs < 90) return i18n.t('catalog.justNow');
     const mins = Math.round(secs / 60);
-    if (mins < 90) return `${mins}m ago`;
+    if (mins < 90) return i18n.t('catalog.minutesAgo', { count: mins });
     const hours = Math.round(mins / 60);
-    if (hours < 36) return `${hours}h ago`;
-    return `${Math.round(hours / 24)}d ago`;
+    if (hours < 36) return i18n.t('catalog.hoursAgo', { count: hours });
+    return i18n.t('catalog.daysAgo', { count: Math.round(hours / 24) });
 }
 
 /**
@@ -54,6 +55,7 @@ function score(asset: CatalogAsset, q: string): number {
 }
 
 export default function CatalogPanel({ workspace, onClose }: Props) {
+    const { t } = useTranslation();
     const [view, setView] = useState<CatalogView | null>(null);
     // Kept apart from the view: a failed refresh must not blank a catalog that
     // is on screen and still perfectly readable.
@@ -150,20 +152,20 @@ export default function CatalogPanel({ workspace, onClose }: Props) {
                     <div className="modal-title-row">
                         <Library size={16} className="modal-title-icon" />
                         <div>
-                            <div className="modal-title">Data Catalog</div>
+                            <div className="modal-title">{t('catalog.title')}</div>
                             <div className="modal-subtitle">
-                                Every dataset this workspace reads or writes, joined across pipelines
+                                {t('catalog.everyDataset')}
                             </div>
                         </div>
                     </div>
-                    <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
+                    <button type="button" className="modal-close" onClick={onClose} aria-label={t('common.close')}>
                         <X size={16} />
                     </button>
                 </div>
 
                 <div className="modal-body catalog-body">
                     {!workspace ? (
-                        <div className="schedule-empty">Open a workspace to see its catalog.</div>
+                        <div className="schedule-empty">{t('catalog.openWorkspace')}</div>
                     ) : (
                         <>
                             <div className="catalog-toolbar">
@@ -173,7 +175,7 @@ export default function CatalogPanel({ workspace, onClose }: Props) {
                                         autoFocus
                                         value={query}
                                         onChange={e => setQuery(e.target.value)}
-                                        placeholder="Search assets, owners, tags, columns"
+                                        placeholder={t('catalog.searchPlaceholder')}
                                     />
                                 </div>
                                 <button
@@ -183,7 +185,7 @@ export default function CatalogPanel({ workspace, onClose }: Props) {
                                     disabled={loading || busy}
                                     title="Re-read every pipeline and rebuild the graph"
                                 >
-                                    <RefreshCw size={13} /> Rescan
+                                    <RefreshCw size={13} /> {t('catalog.rescan')}
                                 </button>
                             </div>
 
@@ -192,8 +194,7 @@ export default function CatalogPanel({ workspace, onClose }: Props) {
                                 deliberate act, so this says so rather than quietly doing it. */}
                             {view?.stale ? (
                                 <div className="catalog-note catalog-note-warn">
-                                    Pipelines have changed since this was built. Press <b>Rescan</b> for a
-                                    current answer.
+                                    {t('catalog.stalePrefix')} <b>{t('catalog.rescan')}</b> {t('catalog.staleSuffix')}
                                 </div>
                             ) : null}
                             {view && view.unresolved.length > 0 ? (
@@ -211,8 +212,8 @@ export default function CatalogPanel({ workspace, onClose }: Props) {
                                     ) : shown.length === 0 ? (
                                         <div className="schedule-empty">
                                             {assets.length === 0
-                                                ? 'No assets yet. Are there pipelines in this workspace?'
-                                                : `Nothing matches “${query}”.`}
+                                                ? '{t('catalog.noAssets')}'
+                                                : t('catalog.nothingMatches', { query })}
                                         </div>
                                     ) : (
                                         shown.map(a => (
@@ -246,7 +247,7 @@ export default function CatalogPanel({ workspace, onClose }: Props) {
                                                         </span>
                                                     ) : (
                                                         <span className="catalog-fresh catalog-fresh-none">
-                                                            never written here
+                                                            {t('catalog.neverWritten')}
                                                         </span>
                                                     )}
                                                 </div>
@@ -258,8 +259,7 @@ export default function CatalogPanel({ workspace, onClose }: Props) {
                                 <div className="catalog-detail">
                                     {!current ? (
                                         <div className="schedule-empty">
-                                            Pick an asset to see who owns it, what is in it, and which
-                                            pipelines touch it.
+                                            {t('catalog.pickAsset')}
                                         </div>
                                     ) : (
                                         <AssetDetail
@@ -336,30 +336,29 @@ function AssetDetail({
                 )}
             </div>
 
-            <div className="catalog-section-title">Produced and consumed by</div>
+            <div className="catalog-section-title">{t('catalog.producedConsumed')}</div>
             <div className="catalog-lineage">
                 <div>
-                    <span className="catalog-muted">written by</span>{' '}
-                    {asset.writtenBy.length ? asset.writtenBy.join(', ') : <i>nothing here</i>}
+                    <span className="catalog-muted">{t('catalog.writtenBy')}</span>{' '}
+                    {asset.writtenBy.length ? asset.writtenBy.join(', ') : <i>{t('catalog.nothingHere')}</i>}
                 </div>
                 <div>
-                    <span className="catalog-muted">read by</span>{' '}
-                    {asset.readBy.length ? asset.readBy.join(', ') : <i>nothing here</i>}
+                    <span className="catalog-muted">{t('catalog.readBy')}</span>{' '}
+                    {asset.readBy.length ? asset.readBy.join(', ') : <i>{t('catalog.nothingHere')}</i>}
                 </div>
             </div>
 
             <div className="catalog-section-title">
-                Columns
+                {t('catalog.columns')}
                 <button type="button" className="btn btn-small" onClick={onInspect}>
-                    Read live schema
+                    {t('catalog.readLiveSchema')}
                 </button>
             </div>
             {asset.columns.length ? (
                 <div className="catalog-columns">{asset.columns.join(', ')}</div>
             ) : (
                 <div className="catalog-columns catalog-muted">
-                    No pipeline declares columns for this asset. That is not the same as it having
-                    none - read the live schema to find out.
+                    {t('catalog.noDeclaredColumns')}
                 </div>
             )}
             {live?.columns ? (
@@ -369,27 +368,27 @@ function AssetDetail({
             ) : null}
             {live?.error ? <div className="modal-error">{live.error}</div> : null}
 
-            <div className="catalog-section-title">Ownership and description</div>
+            <div className="catalog-section-title">{t('catalog.ownership')}</div>
             <div className="catalog-form">
                 <label>
-                    Owner
-                    <input value={owner} onChange={e => setOwner(e.target.value)} placeholder="Team" />
+                    {t('catalog.owner')}
+                    <input value={owner} onChange={e => setOwner(e.target.value)} placeholder={t('catalog.team')} />
                 </label>
                 <label>
-                    Description
+                    {t('catalog.description')}
                     <textarea
                         rows={2}
                         value={description}
                         onChange={e => setDescription(e.target.value)}
-                        placeholder="What is this, for someone who does not already know?"
+                        placeholder={t('catalog.whatIsThis')}
                     />
                 </label>
                 <label>
-                    Tags
+                    {t('catalog.tags')}
                     <input
                         value={tags}
                         onChange={e => setTags(e.target.value)}
-                        placeholder="pii, gold, deprecated"
+                        placeholder={t('catalog.tagsPlaceholder')}
                     />
                 </label>
                 <button
@@ -398,11 +397,10 @@ function AssetDetail({
                     disabled={busy}
                     onClick={() => onAnnotate(annotationPatch(owner, description, tags))}
                 >
-                    Save to owners.json
+                    {t('catalog.saveOwners')}
                 </button>
                 <div className="catalog-muted">
-                    Written as a rule for this exact name, above any wildcard that covers it - so
-                    describing one file never re-describes its neighbours.
+                    {t('catalog.annotateHint')}
                 </div>
             </div>
         </div>

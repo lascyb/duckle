@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
@@ -18,6 +19,7 @@ type Props = {
  * matches, and shows those rows; scheduled and deployed runs ignore it.
  */
 export default function BreakpointModal({ linkLabel, condition, onSave, onCancel }: Props) {
+    const { t } = useTranslation();
     const [draft, setDraft] = useState(condition);
     const ref = useRef<HTMLTextAreaElement>(null);
 
@@ -41,14 +43,14 @@ export default function BreakpointModal({ linkLabel, condition, onSave, onCancel
         >
             <div className="modal modal-edge-editor">
                 <div className="modal-header">
-                    <div className="modal-title">Breakpoint on {linkLabel}</div>
-                    <button type="button" className="modal-close" onClick={onCancel} aria-label="Close">
+                    <div className="modal-title">{t('breakpoint.title', { link: linkLabel })}</div>
+                    <button type="button" className="modal-close" onClick={onCancel} aria-label={t('common.close')}>
                         <X size={16} />
                     </button>
                 </div>
                 <div className="modal-body">
                     <div className="modal-field">
-                        <label className="modal-field-label">Stop when a row matches (SQL condition)</label>
+                        <label className="modal-field-label">{t('breakpoint.stopWhen')}</label>
                         <textarea
                             ref={ref}
                             className="modal-input modal-input-path"
@@ -65,23 +67,21 @@ export default function BreakpointModal({ linkLabel, condition, onSave, onCancel
                             spellCheck={false}
                         />
                         <div className="modal-field-hint">
-                            A run you start here stops after the step this link leaves when any row going
-                            down it matches, and shows the rows that did. Nothing past the link runs.
-                            Scheduled and deployed runs ignore breakpoints.
+                            {t('breakpoint.intro')}
                         </div>
                     </div>
                 </div>
                 <div className="modal-footer">
                     {condition ? (
                         <button type="button" className="btn btn-secondary" onClick={() => onSave('')}>
-                            Remove breakpoint
+                            {t('breakpoint.remove')}
                         </button>
                     ) : null}
                     <button type="button" className="btn btn-secondary" onClick={onCancel}>
-                        Cancel
+                        {t('common.cancel')}
                     </button>
                     <button type="button" className="btn btn-primary" onClick={() => onSave(draft)}>
-                        Save
+                        {t('common.save')}
                     </button>
                 </div>
             </div>

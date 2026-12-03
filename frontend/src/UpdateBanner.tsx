@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import {
     checkForUpdate,
@@ -24,6 +25,7 @@ import { openExternal } from './tauri-io';
  * the real fetched release info if any, otherwise a representative placeholder.
  */
 export function UpdateBanner() {
+    const { t } = useTranslation();
     const [info, setInfo] = useState<UpdateInfo | null>(null);
     const [dismissed, setDismissed] = useState(false);
     const [forced, setForced] = useState(
@@ -83,14 +85,14 @@ export function UpdateBanner() {
         switch (p.phase) {
             case 'downloading':
                 return p.total
-                    ? `Downloading ${Math.round((p.received / p.total) * 100)}%`
-                    : `Downloading ${Math.round(p.received / 1_000_000)} MB`;
+                    ? t('updateBanner.downloadingPct', { pct: Math.round((p.received / p.total) * 100) })
+                    : t('updateBanner.downloadingMb', { mb: Math.round(p.received / 1_000_000) });
             case 'verifying':
-                return 'Verifying...';
+                return t('updateBanner.verifying');
             case 'installing':
-                return 'Installing...';
+                return t('updateBanner.installing');
             case 'ready':
-                return 'Restarting...';
+                return t('updateBanner.restarting');
         }
     };
 
@@ -105,7 +107,7 @@ export function UpdateBanner() {
             setProgress({ phase: 'ready' });
         } catch (e) {
             const msg = e instanceof Error ? e.message : String(e);
-            setUpdateErr(msg || 'Update failed.');
+            setUpdateErr(msg || t('updateBanner.updateFailed'));
             setUpdating(false);
         }
     };
@@ -119,16 +121,16 @@ export function UpdateBanner() {
                 {updating && progress ? (
                     progressLabel(progress)
                 ) : updateErr ? (
-                    <>Update failed: {updateErr} Open the releases page to download manually.</>
+                    <>{t('updateBanner.failed', { error: updateErr })}</>
                 ) : (
                     <>
-                        A newer Duckle build{tag} is available. You're on {display.current_build}.
+                        {t('updateBanner.message', { tag, current: display.current_build })}
                     </>
                 )}
             </span>
             {!updating && canSelfUpdate ? (
                 <button type="button" className="update-banner-cta" onClick={() => void runUpdate()}>
-                    Update now
+                    {t('updateBanner.updateNow')}
                 </button>
             ) : null}
             {!updating ? (
@@ -140,15 +142,15 @@ export function UpdateBanner() {
                         if (changelogUrl) void openExternal(changelogUrl);
                     }}
                 >
-                    View Changelog
+                    {t('updateBanner.viewChangelog')}
                 </button>
             ) : null}
             {!updating ? (
                 <button
                     type="button"
                     className="update-banner-dismiss"
-                    aria-label="Dismiss"
-                    title="Dismiss"
+                    aria-label={t('updateBanner.dismiss')}
+                    title={t('updateBanner.dismiss')}
                     onClick={() => setDismissed(true)}
                 >
                     ×

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -84,6 +85,7 @@ export default function VisualMapperModal({
     onSave,
     onCancel,
 }: Props) {
+    const { t } = useTranslation();
     const [outputs, setOutputs] = useState<MappingRow[]>(initialState.outputs);
     const [filter, setFilter] = useState<string>(initialState.filter ?? '');
     const [lookups, setLookups] = useState<LookupConfig[]>(initialState.lookups ?? []);
@@ -277,7 +279,7 @@ export default function VisualMapperModal({
             <div className="modal modal-mapper">
                 <div className="modal-header modal-mapper-header">
                     <div>
-                        <div className="modal-title">Visual Mapper</div>
+                        <div className="modal-title">{t('visualMapper.title')}</div>
                         <div className="modal-subtitle">{nodeLabel}  ·  #{nodeId.slice(0, 6)}</div>
                     </div>
                     <div className="modal-mapper-header-actions">
@@ -285,25 +287,25 @@ export default function VisualMapperModal({
                             type="button"
                             className="btn btn-secondary mapper-action"
                             onClick={inferAllFromInputs}
-                            title="Generate output columns from all inputs"
+                            title={t('visualMapper.generateAll')}
                         >
                             <Zap size={14} />
-                            Auto-map
+                            {t('visualMapper.autoMap')}
                         </button>
                         <button
                             type="button"
                             className="btn btn-secondary mapper-action"
                             onClick={() => setOutputs([])}
-                            title="Clear all output columns"
+                            title={t('visualMapper.clearAll')}
                         >
                             <RotateCcw size={14} />
-                            Reset
+                            {t('visualMapper.reset')}
                         </button>
                         <button
                             type="button"
                             className="modal-close"
                             onClick={onCancel}
-                            aria-label="Close"
+                            aria-label={t('common.close')}
                         >
                             <X size={16} />
                         </button>
@@ -314,7 +316,7 @@ export default function VisualMapperModal({
                     {/* INPUTS panel */}
                     <div className="mapper-pane mapper-inputs-pane">
                         <div className="mapper-pane-header">
-                            INPUTS
+                            {t('visualMapper.inputs')}
                             <span className="mapper-pane-count">
                                 {inputPorts.reduce((a, p) => a + p.schema.length, 0)} columns
                             </span>
@@ -323,10 +325,9 @@ export default function VisualMapperModal({
                             {inputPorts.length === 0 ? (
                                 <div className="mapper-empty">
                                     <AlertCircle size={20} />
-                                    <div>No upstream inputs.</div>
+                                    <div>{t('visualMapper.noUpstream')}</div>
                                     <div className="mapper-empty-desc">
-                                        Connect a source (main + optional lookups) to the Map node
-                                        first.
+                                        {t('visualMapper.connectFirst')}
                                     </div>
                                 </div>
                             ) : (
@@ -382,7 +383,7 @@ export default function VisualMapperModal({
                     {/* OUTPUT panel */}
                     <div className="mapper-pane mapper-output-pane">
                         <div className="mapper-pane-header">
-                            OUTPUT
+                            {t('visualMapper.output')}
                             <span className="mapper-pane-count">
                                 {outputs.length} column{outputs.length === 1 ? '' : 's'}
                             </span>
@@ -392,24 +393,23 @@ export default function VisualMapperModal({
                                 className="mapper-add-row"
                                 onClick={addRow}
                             >
-                                <Plus size={12} /> Add column
+                                <Plus size={12} /> {t('visualMapper.addColumn')}
                             </button>
                         </div>
                         <div className="mapper-pane-body">
                             {outputs.length === 0 ? (
                                 <div className="mapper-empty">
-                                    <div>No output columns yet.</div>
+                                    <div>{t('visualMapper.noOutput')}</div>
                                     <div className="mapper-empty-desc">
-                                        Click <b>Add column</b>, or <b>Auto-map</b> to copy every
-                                        upstream column into the output.
+                                        {t('visualMapper.click')} <b>{t('visualMapper.addColumn')}</b>, {t('visualMapper.or')} <b>{t('visualMapper.autoMap')}</b> {t('visualMapper.clickToCopy')}
                                     </div>
                                 </div>
                             ) : (
                                 <div className="mapper-output-table">
                                     <div className="mapper-output-row mapper-output-header">
-                                        <div className="mapper-cell-name">Name</div>
-                                        <div className="mapper-cell-type">Type</div>
-                                        <div className="mapper-cell-expr">Expression</div>
+                                        <div className="mapper-cell-name">{t('visualMapper.name')}</div>
+                                        <div className="mapper-cell-type">{t('visualMapper.type')}</div>
+                                        <div className="mapper-cell-expr">{t('visualMapper.expression')}</div>
                                         <div className="mapper-cell-action" />
                                     </div>
                                     {outputs.map((row, i) => (
@@ -456,7 +456,7 @@ export default function VisualMapperModal({
                                                     }}
                                                     className="mapper-expression"
                                                     value={row.expression}
-                                                    placeholder="drag input column or type expression"
+                                                    placeholder={t('visualMapper.exprPlaceholder')}
                                                     onChange={e =>
                                                         updateRow(row.id, {
                                                             expression: e.target.value,
@@ -474,7 +474,7 @@ export default function VisualMapperModal({
                                                     type="button"
                                                     className="schema-remove"
                                                     onClick={() => removeRow(row.id)}
-                                                    aria-label={'Remove ' + row.name}
+                                                    aria-label={t('visualMapper.removeNamed', { name: row.name })}
                                                     title={'Remove row ' + (i + 1)}
                                                 >
                                                     <X size={12} />
@@ -489,10 +489,10 @@ export default function VisualMapperModal({
 
                     {/* HELPER panel */}
                     <div className="mapper-pane mapper-helper-pane">
-                        <div className="mapper-pane-header">FUNCTIONS</div>
+                        <div className="mapper-pane-header">{t('visualMapper.functions')}</div>
                         <div className="mapper-pane-body mapper-helper-body">
                             <div className="mapper-helper-hint">
-                                Click to insert at cursor in the focused expression.
+                                {t('visualMapper.clickToInsert')}
                             </div>
                             {SQL_FUNCS.map(f => (
                                 <button
@@ -507,7 +507,7 @@ export default function VisualMapperModal({
                             ))}
                             {lookupPorts.length > 0 ? (
                                 <>
-                                    <div className="mapper-helper-section">JOINS</div>
+                                    <div className="mapper-helper-section">{t('visualMapper.joins')}</div>
                                     {lookupPorts.map(port => {
                                         const cfg = lookupFor(port.portId);
                                         return (
@@ -525,10 +525,10 @@ export default function VisualMapperModal({
                                                                     .value as JoinType,
                                                             })
                                                         }
-                                                        title="Join type"
+                                                        title={t('visualMapper.joinType')}
                                                     >
-                                                        <option value="left">Left join</option>
-                                                        <option value="inner">Inner join</option>
+                                                        <option value="left">{t('visualMapper.leftJoin')}</option>
+                                                        <option value="inner">{t('visualMapper.innerJoin')}</option>
                                                     </select>
                                                 </div>
                                                 <div className="mapper-join-on">
@@ -576,8 +576,7 @@ export default function VisualMapperModal({
                                         ))}
                                     </datalist>
                                     <div className="mapper-helper-hint">
-                                        Reference lookup columns in expressions as
-                                        <code> lookup_1.col</code>. Composite keys: comma-separate.
+                                        {t('visualMapper.lookupRef')} <code> lookup_1.col</code>. {t('visualMapper.compositeKeys')}
                                     </div>
                                 </>
                             ) : null}
@@ -588,33 +587,32 @@ export default function VisualMapperModal({
                 {/* FILTER: full-width bar so the WHERE clause is readable */}
                 <div className="mapper-filter-bar">
                     <label className="mapper-filter-label" htmlFor="mapper-filter-input">
-                        FILTER (WHERE)
+                        {t('visualMapper.filterWhere')}
                     </label>
                     <textarea
                         id="mapper-filter-input"
                         className="mapper-filter-input"
                         value={filter}
-                        placeholder="optional WHERE clause, e.g. main.amount > 100 AND lookup_1.active = true"
+                        placeholder={t('visualMapper.filterPlaceholder')}
                         onChange={e => setFilter(e.target.value)}
                         rows={2}
                         spellCheck={false}
                     />
                     <span className="mapper-filter-hint">
-                        Applied after expressions; rows where this is false are dropped.
+                        {t('visualMapper.filterHelp')}
                     </span>
                 </div>
 
                 <div className="modal-footer modal-mapper-footer">
                     <div className="modal-mapper-status">
-                        <span>{outputs.length} output column{outputs.length === 1 ? '' : 's'}</span>
+                        <span>{outputs.length === 1 ? t('visualMapper.outputColOne', { count: outputs.length }) : t('visualMapper.outputColMany', { count: outputs.length })}</span>
                         <span>·</span>
                         <span>
-                            {Array.from(refMap.keys()).length} input column
-                            {refMap.size === 1 ? '' : 's'} referenced
+                            {refMap.size === 1 ? t('visualMapper.inputRefOne', { count: refMap.size }) : t('visualMapper.inputRefMany', { count: refMap.size })}
                         </span>
                     </div>
                     <button type="button" className="btn btn-secondary" onClick={onCancel}>
-                        Cancel
+                        {t('common.cancel')}
                     </button>
                     <button
                         type="button"
@@ -623,7 +621,7 @@ export default function VisualMapperModal({
                         disabled={outputs.length === 0}
                     >
                         <Save size={13} />
-                        Apply mapping
+                        {t('visualMapper.applyMapping')}
                     </button>
                 </div>
             </div>

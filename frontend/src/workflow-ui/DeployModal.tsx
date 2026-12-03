@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Loader2, Server, ShieldCheck, X } from 'lucide-react';
@@ -43,6 +44,7 @@ export default function DeployModal({
     workspacePath,
     onClose,
 }: Props) {
+    const { t } = useTranslation();
     const [targets, setTargets] = useState<DeployTarget[]>([]);
     const [target, setTarget] = useState('');
     const [name, setName] = useState(pipelineId);
@@ -129,7 +131,7 @@ export default function DeployModal({
             // said so, which is the one detail somebody needs to hear.
             const scheduled = !!r.schedule && typeof r.schedule === 'object';
             setDone(
-                (r.replaced === true ? 'Replaced ' : 'Installed ') +
+                (r.replaced === true ? t('deploy.replaced') + ' ' : t('deploy.installed') + ' ') +
                     name.trim() +
                     ' on ' +
                     target +
@@ -154,30 +156,30 @@ export default function DeployModal({
             onClick={handleBackdrop}
             role="dialog"
             aria-modal="true"
-            aria-label="Deploy to a server"
+            aria-label={t('deploy.title')}
         >
             <div className="modal modal-deploy">
                 <div className="modal-header">
                     <div className="modal-title-row">
                         <Server size={16} className="modal-title-icon" />
                         <div>
-                            <div className="modal-title">Deploy to a server</div>
+                            <div className="modal-title">{t('deploy.title')}</div>
                             <div className="modal-subtitle">
                                 Pipeline: <b>{pipelineName}</b>
                             </div>
                         </div>
                     </div>
-                    <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
+                    <button type="button" className="modal-close" onClick={onClose} aria-label={t('common.close')}>
                         <X size={16} />
                     </button>
                 </div>
 
                 <div className="modal-body modal-deploy-body">
                     {loading ? (
-                        <div className="schedule-empty">Loading&#8230;</div>
+                        <div className="schedule-empty">{t('common.loading')}</div>
                     ) : !workspacePath ? (
                         <div className="schedule-empty">
-                            <b>No workspace is open.</b>
+                            <b>{t('deploy.noWorkspace')}</b>
                         </div>
                     ) : done ? (
                         <p className="setup-note">
@@ -186,9 +188,9 @@ export default function DeployModal({
                         </p>
                     ) : targets.length === 0 ? (
                         <div className="schedule-empty">
-                            <b>No server is connected yet.</b>
+                            <b>{t('deploy.noServer')}</b>
                             <div>
-                                Connect one from Settings, under First run, then Run setup again.
+                                {t('deploy.connectHint')}
                             </div>
                         </div>
                     ) : (
@@ -213,7 +215,7 @@ export default function DeployModal({
 
                             <div className="modal-field">
                                 <label className="modal-field-label" htmlFor="deploy-name">
-                                    Call it, on the server
+                                    {t('deploy.callIt')}
                                 </label>
                                 <input
                                     id="deploy-name"
@@ -239,26 +241,25 @@ export default function DeployModal({
 
                             <div className="deploy-manifest">
                                 <div className="deploy-manifest-head">
-                                    What will be sent
+                                    {t('deploy.whatWillBeSent')}
                                 </div>
                                 <ul className="deploy-manifest-list">
                                     <li>
                                         {summary.nodes} node{summary.nodes === 1 ? '' : 's'} and{' '}
-                                        {summary.edges} connection
+                                        {summary.edges} {summary.edges === 1 ? t('deploy.connectionOne') : t('deploy.connectionMany')}
                                         {summary.edges === 1 ? '' : 's'}, {summary.bytes} bytes
                                     </li>
                                     <li>
                                         {summary.previewsDropped > 0
-                                            ? `Cached preview rows removed from ${summary.previewsDropped} node${summary.previewsDropped === 1 ? '' : 's'}`
-                                            : 'No cached preview rows to remove'}
+                                            ? t(summary.previewsDropped === 1 ? 'deploy.cachedPreviewRemoved' : 'deploy.cachedPreviewRemoved_plural', { count: summary.previewsDropped })
+                                            : t('deploy.noCachedPreview')}
                                     </li>
                                     <li>
-                                        Placeholders left unresolved, so no path from this machine
-                                        travels
+                                        {t('deploy.placeholdersHint')}
                                     </li>
                                 </ul>
                                 <details className="deploy-manifest-json">
-                                    <summary>Show the exact JSON</summary>
+                                    <summary>{t('deploy.showExactJson')}</summary>
                                     <pre>{JSON.stringify(outgoing, null, 2)}</pre>
                                 </details>
                             </div>
@@ -266,9 +267,7 @@ export default function DeployModal({
                             <p className="setup-note">
                                 <ShieldCheck size={14} />
                                 <span>
-                                    A deployed schedule arrives switched off, so a cadence set
-                                    while testing here cannot start firing on the server. Turning
-                                    it on is a separate act. Deploying needs the admin role.
+                                    {t('deploy.scheduleHint')}
                                 </span>
                             </p>
                         </>
@@ -278,7 +277,7 @@ export default function DeployModal({
 
                     <div className="modal-footer">
                         <button type="button" className="btn btn-secondary" onClick={onClose}>
-                            {done ? 'Close' : 'Cancel'}
+                            {done ? t('common.close') : t('common.cancel')}
                         </button>
                         {done ? null : (
                             <button
@@ -288,7 +287,7 @@ export default function DeployModal({
                                 disabled={busy || loading || !target || !name.trim()}
                             >
                                 {busy ? <Loader2 size={14} className="spin" /> : null}
-                                {busy ? 'Deploying…' : 'Deploy'}
+                                {busy ? t('deploy.deploying') : t('deploy.deploy')}
                             </button>
                         )}
                     </div>
