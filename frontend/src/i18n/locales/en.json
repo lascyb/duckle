@@ -115,7 +115,1795 @@
       "productivity": "Productivity",
       "devTools": "Dev Tools",
       "marketing": "Marketing",
-      "communication": "Communication"
+      "communication": "Communication",
+      "saasConnectors": "SaaS Connectors",
+      "loggingAlerts": "Logging & Alerts",
+      "geometry": "Geometry",
+      "dbt": "dbt"
+    },
+    "saasConnectors": "SaaS Connectors",
+    "badgePreview": "Preview",
+    "badgePlanned": "Planned",
+    "badgeNotExecutable": "({{badge}} - not executable on DuckDB engine yet)",
+    "components": {
+      "src": {
+        "csv": {
+          "label": "CSV",
+          "summary": "Read delimited text files"
+        },
+        "tsv": {
+          "label": "TSV",
+          "summary": "Read tab-separated files"
+        },
+        "json": {
+          "label": "JSON",
+          "summary": "Read JSON files"
+        },
+        "jsonl": {
+          "label": "JSONL / NDJSON",
+          "summary": "Read newline-delimited JSON"
+        },
+        "changed": {
+          "label": "Changed? (remote poll)",
+          "summary": "Poll a remote source METADATA and emit a row only for what changed - a HEAD or an SFTP stat costs nothing next to the object it decides about. Object mode watches one URI; listing mode watches an s3:// prefix or an sftp:// directory of immutable files and emits the new and changed ones for a ForEach downstream. Emits uri / name / size_bytes (and size) / modified_at / etag / fingerprint / status. A first run either emits what is already there or records it as a baseline and emits only what arrives later. When nothing changed the node reports `unchanged` rather than a bare success, so a working poll and a broken one are told apart. Fingerprints are conservative: a missing or unreadable signal counts as CHANGED, because re-reading costs compute and skipping loses data. Position advances only when the run succeeds."
+        },
+        "ducklake": {
+          "maintain": {
+            "label": "DuckLake Maintenance",
+            "summary": "Run one of the maintenance operations DuckLake itself provides and emit what it did as ordinary rows. Compact small files, rewrite files heavy with deletes, expire snapshots, clean up files an expired snapshot released, delete orphaned files, flush inlined data, or read per-table storage statistics. Deliberately thin: each operation is one DuckLake function and its options are the options of that function, so nothing here invents storage semantics. The three destructive operations support DRY RUN, which lists exactly what would go and changes nothing; ticking it on an operation DuckLake cannot dry-run is REFUSED rather than ignored. Snapshot expiry does nothing without an explicit retention boundary. Two maintenance runs against one catalog serialise on a lock rather than racing."
+          },
+          "label": "DuckLake",
+          "summary": "Read tables from a DuckLake catalog (DuckDB native lakehouse)",
+          "changes": {
+            "label": "DuckLake CDC",
+            "summary": "Change-data-feed source: reads table_changes() since the last consumed snapshot (saved in workspace state), emitting row-level insert / delete / update_preimage / update_postimage with a change_type column. True incremental CDC for DuckLake-managed tables."
+          },
+          "diff": {
+            "label": "DuckLake Data Diff",
+            "summary": "Data diff between two snapshots of a DuckLake table: emits the row-level change feed (insert / delete / update_preimage / update_postimage with a change_type column) between a chosen From and To snapshot. Pick snapshots with Browse; wire into a validator to assert expected changes in CI."
+          }
+        },
+        "spool": {
+          "label": "Spool (tail NDJSON)",
+          "summary": "Tail an append-only NDJSON file from where the last SUCCESSFUL run stopped, by byte offset. Pairs with `duckle-runner listen`, which keeps a webhook listener up and appends here - so nothing is lost between pipeline runs, unlike src.webhook which only collects while a run is executing. A failed run leaves the position alone, so those records are re-read rather than dropped."
+        },
+        "model": {
+          "label": "Model Card",
+          "summary": "Read a registered model card back as one row: name, version, the artifact URI the training script wrote, and whatever metrics and hashes it recorded. Address it as name@version, or name@latest to follow the pointer that moves on every successful retrain, so a scoring pipeline stays unedited. The engine never loads the model - the row carries the URI and your Python stage loads it."
+        },
+        "pdf": {
+          "label": "PDF Pages",
+          "summary": "One row per PAGE of a PDF: document_id, page_number, text, has_text_layer, width, height and the document metadata. Point it at a file or a folder. Reads the text layer a document already carries, so filings, accounts and invoices become a table you can filter, join and hand to a Python or AI stage. No OCR: a scanned page comes back with has_text_layer false, which is exactly what lets you route those pages to whatever OCR you already run. document_id is the same value src.artifact puts in uri, so the two join."
+        },
+        "html": {
+          "label": "HTML",
+          "summary": "Rows out of an HTML page, by CSS selector. Point it at a local file or an http(s) URL, give a row selector, and either name a column per sub-selector (with an optional attribute, so a link href or a data- value is readable) or leave the columns empty and let a table become a table: the th cells name the columns and each tr is a row. Parsed with a tolerant HTML parser, so the unclosed tags and unquoted attributes that real pages carry - and that the strict XML reader rejects outright - are fine."
+        },
+        "xml": {
+          "label": "XML",
+          "summary": "Read XML files via the pure-Rust `quick-xml` parser. rowPath is a slash-separated element walk (e.g. `library/books/book`); every matching element becomes one row. Attributes prefix with `@`, text content goes to `_text`, nested children nest; repeated same-name siblings collapse to arrays."
+        },
+        "excel": {
+          "label": "Excel (XLSX)",
+          "summary": "Read .xlsx via the DuckDB excel extension"
+        },
+        "avro": {
+          "label": "Avro",
+          "summary": "Apache Avro container files (.avro / .ocf) via the pure-Rust `apache-avro` crate. The file carries its own schema; engine doesn't need any schema config. Pairs with Kafka topics that publish Avro-encoded payloads."
+        },
+        "qvd": {
+          "label": "Qlik QVD",
+          "summary": "Qlik QVD files (.qvd) via a clean-room pure-Rust reader (no Qlik runtime). The QVD header carries its own schema; the symbol table + bit-stuffed index are decoded directly. Move QlikView / Qlik Sense extracts into DuckDB, Parquet or any sink."
+        },
+        "parquet": {
+          "label": "Parquet",
+          "summary": "Read columnar Parquet files"
+        },
+        "vortex": {
+          "label": "Vortex",
+          "summary": "Read Vortex columnar files (.vortex) via the bundled duckle-lance sidecar. Vortex is a next-gen columnar format with fast random access; the sidecar bridges it into the engine through Parquet."
+        },
+        "arrow": {
+          "label": "Arrow IPC / Feather",
+          "summary": "Arrow IPC files (Feather version 2: .arrow, .feather) and streams (.arrows), the format pandas, Polars, R and Spark hand each other, read through the arrow crates. Every Arrow type arrives typed, decimals, zoned timestamps, lists and categorical columns included, compressed with LZ4 or ZSTD or not. A pattern such as exports/*.feather reads every file it matches as one table."
+        },
+        "orc": {
+          "label": "ORC",
+          "summary": "Apache ORC files (.orc) via the pure-Rust `orc-rust` crate, the format Hive and many Spark lakes keep their tables in. Every ORC type arrives typed, nested lists, structs and maps included, timestamps to the microsecond. A pattern such as warehouse/sales/*.orc reads every file it matches as one table."
+        },
+        "fixedwidth": {
+          "label": "Fixed-width",
+          "summary": "Read positional / fixed-width text files (mainframe / banking exports). Form provides a columns array - {name, start (1-based), width}; engine builds SUBSTR projections. Trailing whitespace stripped by default."
+        },
+        "edi": {
+          "label": "EDI (X12 / EDIFACT)",
+          "summary": "X12 and EDIFACT interchanges, as trading partners send orders, invoices and shipping notices (850, 810, 856, ORDERS, INVOIC, DESADV), read as one row per segment: the envelope it sits in (interchange, group and message control numbers, sender, receiver, message type), its tag, and its elements as lists of components, for SQL to map. Each interchange names its own delimiters; a file cut short before its trailer fails the run."
+        },
+        "yaml": {
+          "label": "YAML",
+          "summary": "Read a YAML file as a table. Top-level YAML arrays become one row per element; non-array docs become a single row. Suits config-data ETL (Helm values, GitHub Actions matrices) not bulk logs."
+        },
+        "toml": {
+          "label": "TOML",
+          "summary": "Read a TOML file as a table. Top-level TOML doc becomes one row (TOML disallows a top-level array). Suits Cargo / pyproject / Hugo config audits."
+        },
+        "spatial": {
+          "label": "Geospatial (GeoParquet / GeoJSON / Shapefile / GeoPackage)",
+          "summary": "Read geospatial files: GeoParquet natively, and GeoJSON / Shapefile / GeoPackage / KML / GPX / GML via the DuckDB spatial extension (ST_Read)"
+        },
+        "gdb": {
+          "label": "Esri File Geodatabase (.gdb)",
+          "summary": "Read a feature class (layer) from an Esri File Geodatabase via the spatial extension (ST_Read with layer=)"
+        },
+        "huggingface": {
+          "label": "Hugging Face dataset",
+          "summary": "Read a Hugging Face Hub dataset directly via DuckDB hf:// (httpfs). Give the repo id and a file/glob; CSV / JSON / Parquet auto-detected. Token for private or gated datasets."
+        },
+        "iceberg": {
+          "label": "Apache Iceberg",
+          "summary": "Read Iceberg tables via DuckDB iceberg_scan"
+        },
+        "delta": {
+          "label": "Delta Lake",
+          "summary": "Read Delta Lake tables via DuckDB delta_scan"
+        },
+        "postgres": {
+          "label": "PostgreSQL",
+          "summary": "Read from PostgreSQL via the DuckDB postgres extension",
+          "cdc": {
+            "label": "PostgreSQL CDC",
+            "summary": "Log-based change data capture: every insert, update and delete from a table, in commit order, read from a replication slot through the built-in pgoutput plugin. No JVM, no Kafka, nothing to install on the server. The position is saved only when the run succeeds, so a failed run re-delivers instead of losing changes."
+          }
+        },
+        "mysql": {
+          "label": "MySQL",
+          "summary": "Read from MySQL via the DuckDB mysql extension",
+          "cdc": {
+            "label": "MySQL CDC",
+            "summary": "Change data capture from MySQL and MariaDB: every insert, update and delete of a table, read from the binary log the way a replica reads it, from where the last run stopped to the end of the log. The position is saved only when the run succeeds, so a failed run reads the same changes again; a log purged before a run read it fails the run rather than skipping changes. Each change is a row typed as the table declares it."
+          }
+        },
+        "mariadb": {
+          "label": "MariaDB",
+          "summary": "Read from MariaDB via the DuckDB mysql extension"
+        },
+        "sqlserver": {
+          "label": "SQL Server",
+          "summary": "Read SQL Server via the native TDS protocol (tiberius, pure Rust). SQL auth (user/password); trust_cert option for self-signed dev servers.",
+          "cdc": {
+            "label": "SQL Server CDC",
+            "summary": "Change data capture from SQL Server: every insert, update and delete its CDC recorded for a table, in commit order, read from the change table between where the last run stopped and the newest change. The position is saved only when the run succeeds, so a failed run reads the same changes again; changes cleaned up before a run read them fail it rather than be skipped. Needs CDC on for the table (sp_cdc_enable_db, sp_cdc_enable_table); no JVM, no Kafka."
+          }
+        },
+        "oracle": {
+          "label": "Oracle",
+          "summary": "Read Oracle via the official `oracle` Rust crate (ODPI-C). Built into the shipped binary - users need Oracle Instant Client (libclntsh.{so,dll,dylib}) on the library path at RUNTIME; the executor surfaces a clear OCI loader error if it's missing. SQL auth via user / password; EZ Connect string for host:port/service_name."
+        },
+        "db2": {
+          "label": "IBM DB2",
+          "summary": "Read IBM DB2 through the IBM Data Server ODBC driver (DB2 ships no DuckDB extension and no native Rust driver). Install the IBM driver, then connect with friendly host / port / database / user / password fields, a DSN, or a full ODBC connection string. Whole-table read or custom SQL; types preserved."
+        },
+        "sqlite": {
+          "label": "SQLite",
+          "summary": "Read SQLite tables"
+        },
+        "access": {
+          "label": "Microsoft Access",
+          "summary": "Read an Access database (.accdb / .mdb): a table, or on Windows a query in Access SQL. Windows reads through the Microsoft Access ODBC driver, Linux and macOS through mdbtools. Text, currency, yes/no and dates keep their types."
+        },
+        "turso": {
+          "label": "Turso / libSQL",
+          "summary": "Read a Turso (libSQL) database over the HTTP pipeline API - no driver install. Paste the libsql:// URL the dashboard gives you (it is normalized to https) plus a database auth token. Whole-table read or custom SQL."
+        },
+        "duckdb": {
+          "label": "DuckDB",
+          "summary": "Read a table from a DuckDB file"
+        },
+        "clickhouse": {
+          "label": "ClickHouse",
+          "summary": "Read ClickHouse via the HTTP interface (POST SELECT ... FORMAT JSON). User/password auth via X-ClickHouse-User / X-ClickHouse-Key headers."
+        },
+        "trino": {
+          "label": "Trino / Presto",
+          "summary": "Run SQL on a Trino, Starburst or Presto coordinator through the client REST protocol: the statement is posted, then every page is followed to the end. Each column is typed from the type the server reports, decimals, zoned timestamps, binary and UUIDs included, so an empty result still has its columns. Password or bearer-token sign-in."
+        },
+        "druid": {
+          "label": "Apache Druid",
+          "summary": "Run Druid SQL against a Router or Broker (POST /druid/v2/sql). Columns are typed from the SQL types Druid reports, an empty result included, and a result cut off mid-stream fails the run instead of loading part of it."
+        },
+        "cockroach": {
+          "label": "CockroachDB",
+          "summary": "Read from CockroachDB via the DuckDB postgres extension"
+        },
+        "adbc": {
+          "label": "ADBC (Arrow)",
+          "summary": "Read any database that ships an ADBC (Arrow Database Connectivity) driver. Point at a prebuilt driver shared library (.dll / .so / .dylib) plus a connection URI and SQL; rows stream back as Arrow for fast loads. Friendly wrappers can map their own fields onto driver / options."
+        },
+        "teradata": {
+          "label": "Teradata",
+          "summary": "Read from Teradata through its free ODBC driver (no DuckDB Teradata extension exists). Install the Teradata ODBC driver, then connect with friendly host / user / password / database fields, a DSN, or a full ODBC connection string. Whole-table read or custom SQL; types preserved."
+        },
+        "jdbc": {
+          "label": "Generic JDBC"
+        },
+        "snowflake": {
+          "label": "Snowflake",
+          "summary": "Read Snowflake via the SQL API (/api/v2/statements). Supports PAT and JWT RS256 auth; engine materializes inline result sets as a DuckDB table for downstream stages."
+        },
+        "bigquery": {
+          "label": "BigQuery",
+          "summary": "Read tables from BigQuery via the duckdb-bigquery community extension - uses standard GCP credential discovery"
+        },
+        "redshift": {
+          "label": "Redshift",
+          "summary": "Read Redshift via the postgres ATTACH path (Redshift speaks Postgres wire on port 5439)"
+        },
+        "databricks": {
+          "label": "Databricks SQL",
+          "summary": "Read Databricks via the SQL Statement Execution API with PAT Bearer auth. Engine materializes inline result sets as a DuckDB table for downstream stages."
+        },
+        "synapse": {
+          "label": "Azure Synapse",
+          "summary": "Azure Synapse rides the SQL Server TDS wire - same connection form as src.sqlserver."
+        },
+        "motherduck": {
+          "label": "MotherDuck",
+          "summary": "Read from MotherDuck via ATTACH md:"
+        },
+        "quack": {
+          "label": "DuckDB Quack",
+          "summary": "Read tables from a remote DuckDB instance over the Quack protocol (HTTP on port 9494). Server runs quack_serve(...); client ATTACHes the quack: URL with a token-based SECRET."
+        },
+        "athena": {
+          "label": "Amazon Athena (DuckDB)",
+          "summary": "Run a DuckDB SQL query in Amazon Athena on its DuckDB engine (an AWS preview), which spreads a large query over many workers (DuckDB Scales), and bring back the result once per run. Through AWS's athena DuckDB extension; signs in with access keys or the run's AWS identity."
+        },
+        "scaleout": {
+          "label": "Scale-out Scan (Quack)",
+          "summary": "Split one big scan of Parquet, CSV or JSON files across several DuckDB servers over the Quack protocol. Each server reads its share of the files, filters and pre-aggregates it (sum, count, min, max, avg), and the run combines the results. A share whose server fails moves to the next server. Servers run the same DuckDB release as Duckle; start one with duckle-runner quack-serve."
+        },
+        "gizmosql": {
+          "label": "GizmoSQL",
+          "summary": "Query a GizmoSQL (Arrow Flight SQL) server via a clean-room pure-Rust Flight SQL client - no ADBC driver or JDBC needed. Basic-auth handshake then streams Arrow back for fast loads; TLS optional."
+        },
+        "s3": {
+          "label": "Amazon S3",
+          "summary": "Read via DuckDB httpfs"
+        },
+        "gcs": {
+          "label": "Google Cloud Storage",
+          "summary": "Read via DuckDB httpfs"
+        },
+        "azureblob": {
+          "label": "Azure Blob Storage",
+          "summary": "Read via the azure extension"
+        },
+        "minio": {
+          "label": "MinIO",
+          "summary": "Read via S3-compatible endpoint"
+        },
+        "r2": {
+          "label": "Cloudflare R2",
+          "summary": "Read via S3-compatible endpoint"
+        },
+        "b2": {
+          "label": "Backblaze B2",
+          "summary": "Read via S3-compatible endpoint"
+        },
+        "kafka": {
+          "label": "Apache Kafka",
+          "summary": "Batch-consume up to maxRecords messages from one partition, or from every partition of the topic in turn (allPartitions, each row then carries its partition), via the pure-Rust `rskafka` driver. Emits {offset, key, value, timestamp_ms} rows. startOffset negative = read from earliest available; positive = read from that offset. Batch ETL semantics - continuous streaming is on the roadmap."
+        },
+        "pulsar": {
+          "label": "Apache Pulsar",
+          "summary": "Read a Pulsar topic over Pulsar's WebSocket API, which the broker serves on its HTTP port, so no client library: from the oldest message or the newest, up to Max messages or until it goes quiet, each row {message_id, key, value, publish_time, properties}. Resume keeps the place between runs."
+        },
+        "redpanda": {
+          "label": "Redpanda",
+          "summary": "Same wire protocol as Kafka - rides the rskafka driver. Use src.kafka semantics: batch-consume up to maxRecords from one partition, or from every partition in turn."
+        },
+        "nats": {
+          "label": "NATS JetStream",
+          "summary": "Subscribe-with-timeout collector via the pure-Rust `async-nats` driver. Drains up to maxRecords messages from subject within timeoutMs wall-clock. Emits {subject, payload} rows. Batch ETL semantics - continuous streaming is on the roadmap."
+        },
+        "rabbit": {
+          "label": "RabbitMQ",
+          "summary": "Pull messages from a queue via the pure-Rust `lapin` AMQP 0.9.1 driver. Polls until maxMessages or timeoutMs wall-clock elapses; auto-acks each pulled message. Emits {payload, routing_key, exchange, delivery_tag} rows."
+        },
+        "kinesis": {
+          "label": "AWS Kinesis",
+          "summary": "Read one shard of a Kinesis stream, or every shard in turn, via direct HTTP + AWS SigV4 (no AWS SDK). Walks ListShards -> GetShardIterator -> GetRecords. Props: region, accessKeyId, secretAccessKey, sessionToken (optional STS), streamName, shardIndex (default 0), allShards, iteratorType (TRIM_HORIZON or LATEST), maxRecords (across every shard read), endpoint (a VPC endpoint or LocalStack). Records with JSON-object payloads unfold as rows; others land as {partition_key, sequence_number, data}."
+        },
+        "sqs": {
+          "label": "AWS SQS",
+          "summary": "Receive messages from an Amazon SQS queue, ten a call, over direct HTTP + AWS SigV4 (no AWS SDK). Each message is a row: its id, body, send time, receive count, FIFO group and attributes. Messages stay hidden while the run works and are deleted only once the whole run succeeds, so a failed run leaves them to be delivered again."
+        },
+        "eventhubs": {
+          "label": "Azure Event Hubs",
+          "summary": "Read an event hub through its namespace's Kafka endpoint, signed in with the connection string from the Azure portal (Shared access policies, a policy with Listen). Batch-consumes up to Max messages from one partition, or from every partition in turn, like src.kafka, and emits {offset, key, value, timestamp_ms} rows. Needs the Standard tier or higher: Basic has no Kafka endpoint."
+        },
+        "influxdb": {
+          "label": "InfluxDB",
+          "summary": "Query InfluxDB over its HTTP API: SQL on InfluxDB 3, answered as Parquet so every column keeps the type InfluxDB has for it, or InfluxQL on InfluxDB 1.x, 2.x and 3. Signed with an API token. A result the server cut short is refused rather than read partly."
+        },
+        "mqtt": {
+          "label": "MQTT",
+          "summary": "Subscribe to topics on an MQTT 3.1.1 broker such as Mosquitto, EMQX or HiveMQ and read each message as a row: its topic, its payload (as text, or base64 when it is not UTF-8), its QoS and whether it was retained. The read ends once a wait passes with no message. With a kept session the broker holds QoS 1 messages between runs. Duckle speaks MQTT itself, over TLS for mqtts://."
+        },
+        "servicebus": {
+          "label": "Azure Service Bus",
+          "summary": "Receive messages from a Service Bus queue or topic subscription over its REST API, signed with a SAS token made from the connection string (no Azure SDK). Each message is a row: its id, body, subject, session, sequence number, delivery count and enqueue time. Taken under a peek-lock and completed only once the whole run succeeds, so a failed run leaves them to be delivered again; or removed as read."
+        },
+        "pubsub": {
+          "label": "GCP Pub/Sub",
+          "summary": "Pull messages via the Pub/Sub REST API (POST /v1/projects/{p}/subscriptions/{s}:pull) - sidesteps the gRPC build dependency. Auto-acks the batch. Auth via a pre-fetched OAuth2 Bearer access token (mint with `gcloud auth print-access-token`). Emits {message_id, publish_time, data} rows."
+        },
+        "websocket": {
+          "label": "WebSocket",
+          "summary": "Connect to a ws:// or wss:// URL, optionally send a subscribe frame, and collect up to maxMessages frames (or until timeoutMs). JSON object -> one row, JSON array -> a row each, other text -> {message}. For live feeds (market data, sensor streams). Batch ETL semantics."
+        },
+        "rest": {
+          "label": "REST",
+          "summary": "Generic HTTP GET/POST source. Parses JSON response, optionally walks a JSON pointer (responsePath) to find the row array, and follows cursor-style pagination if configured (cursorNextPath + cursorParam)."
+        },
+        "graphql": {
+          "label": "GraphQL",
+          "summary": "POST a GraphQL query to an endpoint and walk the response data path. Rides snk.rest/src.rest infrastructure; auth via Bearer / API-Key."
+        },
+        "grpc": {
+          "label": "gRPC",
+          "summary": "Call one method of a gRPC server through its reflection, so no .proto file or protoc: the request as JSON, each response a row, enum values by name. A server-streaming method is read up to Max messages or until it goes quiet. Metadata goes with the call."
+        },
+        "webhook": {
+          "label": "Webhook",
+          "summary": "Bind 127.0.0.1:port and collect up to `maxRequests` inbound HTTP requests with a global `timeoutMs` deadline. JSON-object bodies become the row; JSON-array bodies unfold into rows; other bodies fall back to {method, path, body, headers}. Local-only by design - point a tunnel (ngrok / cloudflared) at the port for public reach."
+        },
+        "soap": {
+          "label": "SOAP",
+          "summary": "SOAP / generic XML-API source. Thin alias over src.rest with defaults: POST, Content-Type text/xml; charset=utf-8, responseFormat=xml. Set responsePath to the element-name walk into the body (e.g. Envelope/Body/GetUsersResponse/Users/User), supply the XML envelope in `body`, optionally add a `soapAction` prop for the SOAPAction header."
+        },
+        "odata": {
+          "label": "OData",
+          "summary": "OData v4 source - thin alias over src.rest. Defaults: responsePath /value, pagination follows @odata.nextLink as a complete URL. Set authType (basic / bearer / apikey) on the form. Works with SAP, D365, Microsoft Graph, any OData v4 endpoint."
+        },
+        "sap": {
+          "label": "SAP (OData / CDS)",
+          "summary": "SAP S/4HANA & ECC source over OData - covers OData services and CDS views published as OData (@OData.publish). Native HTTP, no SAP GUI or SDK. Set odataVersion (v2 classic Gateway = /d/results with __next paging; v4 RAP = /value with @odata.nextLink), sapClient (mandate, appended as sap-client=NNN), and authType (basic for the S-user, bearer for OAuth). $format=json is added automatically.",
+          "rfc": {
+            "label": "SAP RFC (SOAP)",
+            "summary": "Call an RFC-enabled function module / BAPI exposed as a SOAP web service (SOAMANAGER, or the generic /sap/bc/soap/rfc endpoint). Native HTTP + XML, no proprietary SAP NW RFC SDK. Set url to the service endpoint, body to the SOAP envelope, responsePath to the element-name walk to the result table, and add Content-Type / SOAPAction via headers. Binary RFC over the closed SDK is not supported."
+          }
+        },
+        "dhis2": {
+          "label": "DHIS2",
+          "summary": "DHIS2 Web API source - thin alias over src.rest. Auth: pick API key, set authHeader to Authorization, and put \"ApiToken d2pat_...\" (2.37+) or \"Basic <user:password>\" in the token field; plain Basic works too. Set responsePath per endpoint, since DHIS2 uses a different envelope for each: /api/dataValueSets -> /dataValues (unpaged); metadata lists like /api/organisationUnits or /api/dataElements -> the camelCase plural name, with paginationType page + pageSize; /api/tracker/trackedEntities -> the plural type name on 2.41+ but \"instances\" on 2.38-2.40. Raw /api/analytics is NOT supported: it returns headers[] plus positional rows[][] rather than record objects - use /api/analytics/dataValueSet.json (responsePath /dataValues) instead. Writing back to DHIS2 is not supported yet: the generic REST sink cannot chunk an import and discards the import summary, and DHIS2 returns HTTP 200 even when every record is rejected."
+        },
+        "mongodb": {
+          "cdc": {
+            "label": "MongoDB CDC",
+            "summary": "Change data capture from MongoDB through a change stream: every insert, update, replace and delete in a collection, in order, each as one row with the document as JSON. The resume token is saved only when the run succeeds, so a failed run reads the same changes again. The first run starts from when it opens the stream. Needs a replica set or a sharded cluster; no JVM, no Kafka."
+          },
+          "label": "MongoDB",
+          "summary": "Read documents from a MongoDB collection via the official Rust driver (find with optional filter / projection / limit). Auth via mongodb:// connection string."
+        },
+        "cassandra": {
+          "label": "Cassandra",
+          "summary": "Read CQL via the scylla driver (works with both Cassandra and ScyllaDB)."
+        },
+        "scylla": {
+          "label": "ScyllaDB",
+          "summary": "Read CQL via the scylla driver. Same wire as src.cassandra."
+        },
+        "redis": {
+          "label": "Redis",
+          "summary": "SCAN keys matching a pattern (default *) and GET each value via the sync `redis` Rust client. Emits {key, value} rows. limit caps the walk so a million-key DB doesn't spin forever."
+        },
+        "dynamodb": {
+          "label": "DynamoDB",
+          "summary": "Scan a DynamoDB table via direct HTTP + AWS SigV4 signing (no aws-sdk-rust dep). Auto-unwraps the typed-attribute response shape ({S: x}, {N: 5}, {BOOL: t}, {L: [...]}, {M: {...}}) into plain JSON. Pagination follows LastEvaluatedKey. Props: region, accessKeyId, secretAccessKey, sessionToken (optional, for STS), tableName, limitPerPage (default 1000), maxPages (safety net, default 100)."
+        },
+        "neo4j": {
+          "label": "Neo4j",
+          "summary": "Run Cypher against Neo4j over the HTTP Query API (/db/{database}/query/v2) - works with a self-hosted server and with Aura, and needs no Bolt driver. Basic auth; optional Cypher $parameters. Node and relationship values keep their properties as structs."
+        },
+        "elastic": {
+          "label": "Elasticsearch",
+          "summary": "Read docs from an Elasticsearch index via the _search API. from+size pagination (up to 10000 rows by default); ApiKey auth."
+        },
+        "opensearch": {
+          "label": "OpenSearch",
+          "summary": "Read docs from an OpenSearch index via the _search API. Same wire as Elasticsearch; same ApiKey auth."
+        },
+        "manticore": {
+          "label": "Manticore Search",
+          "summary": "Read rows from a Manticore table via the HTTP JSON /search API (port 9308). Manticore answers in the Elasticsearch response shape but takes its own request: the table is named in the body as `table` (renamed from `index` in 6.0) and paging is limit/offset. A window past the default 1000 best-ranked matches raises max_matches to suit. Optional raw JSON query; optional HTTP Basic auth."
+        },
+        "couchdb": {
+          "label": "CouchDB",
+          "summary": "Read CouchDB documents via the _all_docs endpoint (include_docs=true). Rides src.rest - Basic auth, responsePath /rows, cursor pagination via `next_key` if configured."
+        },
+        "sql": {
+          "label": "SQL query",
+          "summary": "The rows a DuckDB query of your own returns: read_csv, read_xlsx, read_text, or a reader from an extension it loads"
+        },
+        "generate": {
+          "label": "Data Generator",
+          "summary": "Believable fake rows, with no source to connect to: names, emails, addresses, companies, numbers, dates, picks from a list and patterns, in fourteen locales. The same seed gives the same rows on every run, so a test can rely on them, and a preview stays instant at any row count."
+        },
+        "ftp": {
+          "label": "FTP",
+          "summary": "List + download files from an FTP server via the pure-Rust suppaftp client. Glob pattern filter (`*`, `?`); each file becomes one row {filename, size, modified, content_b64}. Use DuckDB `from_base64(content_b64)` downstream for the raw bytes. SFTP is a separate protocol and a separate component."
+        },
+        "http": {
+          "label": "HTTP",
+          "summary": "Read CSV / Parquet / JSON from any HTTP(S) URL via httpfs"
+        },
+        "email": {
+          "label": "Email (IMAP)",
+          "summary": "Fetch the N most recent messages from an IMAP mailbox. TLS via rustls (default port 993). Signed in with a password, or with OAuth2 (XOAUTH2) as Gmail and Microsoft 365 take it: a refresh token traded for an access token each run, or an app's client credentials for Microsoft 365. Each message becomes a row {uid, from, to, subject, date, body_text}."
+        },
+        "ldap": {
+          "label": "LDAP / Active Directory",
+          "summary": "Search an LDAP directory, OpenLDAP or Active Directory among them, and read each entry as a row: its DN and the attributes you list, each a list of values, or every attribute as JSON. Pages through large results. objectGUID and objectSid come as Windows shows them. Over TLS (ldaps:// or StartTLS) with the roots Duckle trusts."
+        },
+        "git": {
+          "label": "Git Repository",
+          "summary": "Read commit log or file tree from a local git working copy. Shells out to the system `git` CLI - no extra Rust dep. mode=log emits {hash, short_hash, author_name, author_email, date, subject}; mode=files emits {mode, type, hash, size, path}."
+        },
+        "clipboard": {
+          "label": "Clipboard",
+          "summary": "Read the system clipboard via pure-Rust arboard. If the text parses as JSON-array-of-objects each element becomes a row; otherwise a single {text, length} row is emitted. Fails clearly on headless Linux (no display server) - desktop-only by design."
+        },
+        "pgvector": {
+          "label": "pgvector (Postgres)",
+          "summary": "Read embeddings + metadata via DuckDB postgres ATTACH (server must have CREATE EXTENSION vector)"
+        },
+        "pinecone": {
+          "label": "Pinecone",
+          "summary": "Read every record of a serverless index's namespace: list its ids a page at a time (only those with a prefix, if one is named), then fetch them, each row {id, ...metadata[, vector]}. A namespace longer than Max pages fails the run rather than reading part of it."
+        },
+        "qdrant": {
+          "label": "Qdrant",
+          "summary": "Scroll all points in a Qdrant collection via /collections/{id}/points/scroll. Cursor pagination on `result.next_page_offset`; emits {id, ...payload[, vector]} rows. apiKey via api-key header."
+        },
+        "weaviate": {
+          "label": "Weaviate",
+          "summary": "List Weaviate objects via GET /v1/objects?class=&after=. Cursor pagination on the last object's id; emits {id, ...properties[, vector]} rows. apiKey via Bearer."
+        },
+        "chroma": {
+          "label": "Chroma",
+          "summary": "Read a Chroma collection page by page over its HTTP API (v2), on your own server or Chroma Cloud: emits {id, document, ...metadata[, vector]}, with an optional metadata filter. A collection longer than Max pages fails the run rather than reading part of it."
+        },
+        "milvus": {
+          "label": "Milvus",
+          "summary": "Query Milvus via POST /v1/vector/query. Offset pagination on `offset` + `limit`; emits each `data[]` element as a row. Provide a filter expression (default `id > 0`) and optional outputFields. apiKey via Bearer."
+        },
+        "pixeltable": {
+          "label": "Pixeltable",
+          "summary": "Read a Pixeltable table (#223), the multimodal AI data store. Exchanges through Parquet: Pixeltable exports the table (or a filtered/limited subset) and Duckle ingests it with read_parquet, so no rows cross one at a time. Supports versioned reads via table:N. Needs a Python with pixeltable installed; the desktop app provisions one on first use."
+        },
+        "lancedb": {
+          "label": "LanceDB",
+          "summary": "Read a Lance table (local dir, LanceDB Cloud db://, or s3:// / gs:// / az:// object store) via the bundled duckle-lance sidecar."
+        },
+        "inline": {
+          "label": "Inline Rows",
+          "summary": "Rows you write here rather than read from anywhere: a control row, an audit stamp, a fixed lookup. Give each column a name and a value; rowCount repeats the row. Every other source names an external system, so this was previously a throwaway file."
+        },
+        "artifact": {
+          "label": "Artifacts",
+          "summary": "One row per FILE described the way a pipeline can reason about it: uri, name, media_type, size_bytes, sha256 and modified_at. For PDFs, images, archives, OCR output and model binaries - an artifact is a reference, not the bytes, so it joins, filters and iterates like any other table. Hashing is off by default because it reads every byte; turn it on when you want reproducibility and can pay for it."
+        },
+        "filelist": {
+          "label": "File List",
+          "summary": "One row per file in a directory - file (full path) and filename - so a pipeline can iterate a folder. Set a glob pattern and optionally recurse. Pair it with ForEach to process every file."
+        },
+        "runevents": {
+          "label": "Run Events",
+          "summary": "Rows describing the stages that have already failed in this run, and every Assert checked so far: node_id, kind, status, message, category, duration_ms. Wire it into a mail or table sink to report failures. It reports failures the run SURVIVED, so mark the stages that may fail with Continue on failure."
+        },
+        "salesforce": {
+          "label": "Salesforce",
+          "summary": "Salesforce REST. Rides the generic src.rest path with a Bearer token or OAuth 2.0 client-credentials (a fresh token minted per run from a connected app); users typically point url at https://{instance}.my.salesforce.com/services/data/v60.0/query/?q=SELECT+... and walk responsePath /records.",
+          "bulk": {
+            "label": "Salesforce Bulk",
+            "summary": "Salesforce Bulk API 2.0 query source for migration-scale reads: a SOQL query runs as an async query job (query / queryAll incl. deleted+archived), the paged CSV result sets stream to disk via Sforce-Locator, and DuckDB reads them out-of-core - a multi-GB result never lands in memory. Same auth as the Bulk sink (Bearer / client-credentials / saved connection)."
+          }
+        },
+        "hubspot": {
+          "label": "HubSpot",
+          "summary": "HubSpot REST. Bearer auth via a Private App access token. Cursor pagination on `paging.next.after` (cursorNextPath /paging/next/after, cursorParam `after`). responsePath /results."
+        },
+        "pipedrive": {
+          "label": "Pipedrive",
+          "summary": "Pipedrive REST. URL ?api_token=... or Bearer auth. Cursor pagination on `additional_data.pagination.next_start` (start parameter). responsePath /data."
+        },
+        "zendesk": {
+          "label": "Zendesk",
+          "summary": "Zendesk Support REST. Basic auth (email/token + API token). Cursor pagination via `meta.after_cursor` + `page[after]` param. responsePath /tickets (or whatever resource)."
+        },
+        "intercom": {
+          "label": "Intercom",
+          "summary": "Intercom REST. Bearer auth. Cursor pagination via `pages.next.starting_after` + `starting_after` param. responsePath /data."
+        },
+        "stripe": {
+          "label": "Stripe",
+          "summary": "Stripe REST. Bearer auth with the Secret Key (sk_live_... / sk_test_...). Cursor pagination on `data[-1].id` via `starting_after`. responsePath /data."
+        },
+        "quickbooks": {
+          "label": "QuickBooks",
+          "summary": "QuickBooks Online REST. Bearer OAuth token; users assemble the query URL (Intuit's API requires SQL-like queries). responsePath /QueryResponse."
+        },
+        "xero": {
+          "label": "Xero",
+          "summary": "Xero REST. Either paste a Bearer OAuth token, or pick OAuth 2.0 Client Credentials and give the token URL (https://identity.xero.com/connect/token) with HTTP Basic client auth so a fresh token is minted per run - that suits a Xero Custom Connection. Pass Xero-Tenant-Id as a custom header. responsePath defaults to a top-level resource key (e.g. /Invoices)."
+        },
+        "shopify": {
+          "label": "Shopify",
+          "summary": "Shopify Admin API. Bearer auth via X-Shopify-Access-Token. Link header pagination supported by recent Admin API endpoints. responsePath depends on resource (e.g. /products)."
+        },
+        "notion": {
+          "label": "Notion",
+          "summary": "Notion REST. Bearer integration token + Notion-Version header. Cursor pagination on `next_cursor` (cursorNextPath /next_cursor, cursorParam `start_cursor`). responsePath /results."
+        },
+        "airtable": {
+          "label": "Airtable",
+          "summary": "Airtable REST. Bearer Personal Access Token. Cursor pagination on `offset` (cursorNextPath /offset, cursorParam `offset`). responsePath /records."
+        },
+        "asana": {
+          "label": "Asana",
+          "summary": "Asana REST. Bearer Personal Access Token (https://app.asana.com/0/my-apps). Cursor pagination on `next_page.offset` (cursorNextPath /next_page/offset, cursorParam `offset`). responsePath /data. Base URL https://app.asana.com/api/1.0."
+        },
+        "trello": {
+          "label": "Trello",
+          "summary": "Trello REST. Anonymous-style auth: append `?key={apiKey}&token={token}` to the URL. No body, no pagination (the API returns full result sets by default). Set responsePath empty since responses are top-level arrays. Base URL https://api.trello.com/1."
+        },
+        "clickup": {
+          "label": "ClickUp",
+          "summary": "ClickUp REST. Bearer Personal API token (pk_... from Settings > Apps). Page pagination on `?page=N` (paginationType `page`, pageParam `page`). responsePath /tasks (or whatever resource). Base URL https://api.clickup.com/api/v2."
+        },
+        "sharepoint": {
+          "label": "SharePoint Server",
+          "summary": "SharePoint Server on premises (2016 / 2019 / Subscription Edition) over REST, signed in with Windows authentication (NTLM). A list reads as rows, every page followed; a document library file reads by its format (CSV, TSV, Parquet, JSON, Excel)."
+        },
+        "monday": {
+          "label": "Monday.com",
+          "summary": "Monday.com GraphQL. Rides src.graphql; auth via Bearer token in Authorization header. POST a GraphQL query as `body`; responsePath /data.<query_name>. Base URL https://api.monday.com/v2."
+        },
+        "gsheets": {
+          "label": "Google Sheets",
+          "summary": "Read a range of a Google Sheet as rows through the Sheets API: values as they are (numbers, true/false), not as formatted. The first row names the columns. Sign in with a service account key, with the sheet shared with its email, or with an API key for a sheet anyone with the link can view."
+        },
+        "excel-online": {
+          "label": "Microsoft Excel Online",
+          "summary": "Read a workbook in OneDrive or SharePoint Online through Microsoft Graph, signed in as an app registration (tenant, client id and secret) with the Files.Read.All application permission. Graph's workbook API takes no app-only token, so the workbook is downloaded and read as src.excel reads one: the sheets, range and header row it names."
+        },
+        "github": {
+          "label": "GitHub",
+          "summary": "GitHub REST. Bearer Personal Access Token. Link header pagination (paginationType `link`). Accept: application/vnd.github+json header recommended; defaults to https://api.github.com."
+        },
+        "gitlab": {
+          "label": "GitLab",
+          "summary": "GitLab REST. Bearer Personal Access Token. Link header pagination (paginationType `link`). Base URL https://gitlab.com/api/v4 (or self-hosted)."
+        },
+        "linear": {
+          "label": "Linear",
+          "summary": "Linear GraphQL. Rides src.graphql; auth via API key in Authorization header. responsePath walks /data.<query>.<edges> or similar."
+        },
+        "jira": {
+          "label": "Jira",
+          "summary": "Jira Cloud REST. Basic auth (email + API token). Offset pagination on `startAt` + `maxResults`. responsePath /issues for /search."
+        },
+        "mailchimp": {
+          "label": "Mailchimp",
+          "summary": "Mailchimp REST. Bearer API key (the key has a region suffix - the URL is https://{region}.api.mailchimp.com/3.0). Offset pagination via `offset` + `count`. responsePath /lists (or /campaigns / etc)."
+        },
+        "sendgrid": {
+          "label": "SendGrid",
+          "summary": "SendGrid REST. Bearer API key. Offset pagination via `offset` + `limit`. responsePath /result for /v3/marketing/* endpoints."
+        },
+        "segment": {
+          "label": "Segment",
+          "summary": "Segment Public API. Bearer access token. Cursor pagination via `pagination.next` + `pagination[cursor]` param. responsePath /data."
+        },
+        "slack": {
+          "label": "Slack",
+          "summary": "Slack Web API. Bearer Bot User OAuth Token (xoxb-...). Cursor pagination via `response_metadata.next_cursor` + `cursor` param. responsePath depends on endpoint (e.g. /messages for conversations.history). Base URL https://slack.com/api."
+        },
+        "discord": {
+          "label": "Discord",
+          "summary": "Discord REST. Bot token in Authorization header (prefix `Bot `). No native pagination on most endpoints; use `?limit=N&before=ID` patterns. responsePath empty (responses are top-level arrays). Base URL https://discord.com/api/v10."
+        },
+        "telegram": {
+          "label": "Telegram Bot",
+          "summary": "Telegram Bot API. Token in URL path (https://api.telegram.org/bot{token}/getUpdates). Offset pagination via `?offset=N`. responsePath /result. No auth header needed - token is in the URL."
+        },
+        "twilio": {
+          "label": "Twilio",
+          "summary": "Twilio REST. Basic auth (Account SID + Auth Token). Page-cursor pagination via `next_page_uri`. responsePath depends on resource (e.g. /messages, /calls). Base URL https://api.twilio.com/2010-04-01/Accounts/{AccountSid}."
+        }
+      },
+      "xf": {
+        "map": {
+          "label": "Map",
+          "summary": "Visual row mapper with main + lookup inputs"
+        },
+        "project": {
+          "label": "Project / Select"
+        },
+        "cast": {
+          "label": "Cast / Convert Type"
+        },
+        "rename": {
+          "label": "Rename Columns"
+        },
+        "addcol": {
+          "label": "Add Column"
+        },
+        "dropcol": {
+          "label": "Drop Columns"
+        },
+        "reorder": {
+          "label": "Reorder Columns"
+        },
+        "coalesce": {
+          "label": "Coalesce / Null Fill",
+          "summary": "Fill nulls via an expression"
+        },
+        "uuid": {
+          "label": "UUID",
+          "summary": "Add a fresh UUID v4 column per row - the standard surrogate row id"
+        },
+        "surrogatekey": {
+          "label": "Surrogate Key",
+          "summary": "Add a warehouse dimension key derived from the business/natural key columns: hash mode (md5 of the key, stable across runs so the same business key always maps to the same surrogate) or sequence mode (1..N integer ordered by the key). Unlike UUID (random per row), this is deterministic."
+        },
+        "compare": {
+          "label": "Compare Columns",
+          "summary": "Boolean column from comparing two row columns (=, !=, <, <=, >, >=)"
+        },
+        "filter": {
+          "label": "Filter Rows",
+          "summary": "WHERE-style row filter"
+        },
+        "distinct": {
+          "label": "Distinct",
+          "summary": "Drop duplicate rows"
+        },
+        "sample": {
+          "label": "Sample",
+          "summary": "Random row sample"
+        },
+        "topn": {
+          "label": "Top N / Limit",
+          "summary": "Keep the first N rows"
+        },
+        "sort": {
+          "label": "Sort",
+          "summary": "Order rows"
+        },
+        "skip": {
+          "label": "Skip / Offset",
+          "summary": "Drop the first N rows"
+        },
+        "rank": {
+          "filter": {
+            "label": "Top N per Group",
+            "summary": "Keep the top N rows per group, ordered by a column (row_number window + filter)"
+          },
+          "label": "Rank"
+        },
+        "fill_forward": {
+          "label": "Forward Fill",
+          "summary": "Replace NULL values with the most recent non-null value within an ordered window (time-series gap fill)"
+        },
+        "fill_backward": {
+          "label": "Backward Fill",
+          "summary": "Replace NULL values with the next non-null value within an ordered window (pandas-style bfill / fill up)"
+        },
+        "fill_constant": {
+          "label": "Constant Fill",
+          "summary": "Replace NULL values with a literal value (numbers pass through unquoted; everything else is treated as a string)"
+        },
+        "groupby": {
+          "label": "Group By"
+        },
+        "rollup": {
+          "label": "Rollup"
+        },
+        "cube": {
+          "label": "Cube"
+        },
+        "aggwin": {
+          "label": "Window Aggregate",
+          "summary": "Aggregate over a window, keep every row"
+        },
+        "cumulative": {
+          "label": "Cumulative",
+          "summary": "Running sum / avg / count / min / max over an ordered window"
+        },
+        "count": {
+          "label": "Count Rows"
+        },
+        "approx": {
+          "quantile": {
+            "label": "Approx Quantile",
+            "summary": "Approximate quantile (median, p95, p99) via t-digest - fixed memory regardless of cardinality"
+          }
+        },
+        "join": {
+          "label": "Join",
+          "summary": "Inner / left / right / full outer join, chosen by the Type dropdown",
+          "cross": {
+            "label": "Cross Join"
+          },
+          "spatial": {
+            "label": "Spatial Join",
+            "summary": "Two-input join whose predicate is ST_Intersects / Contains / Within / Touches / Crosses / Overlaps / Equals"
+          },
+          "nearest": {
+            "label": "Nearest Join",
+            "summary": "Two-input join that pairs each driving row with the k lookup rows whose vectors are closest (cosine, inner product or euclidean), with the score - DuckDB 2.0 NEAREST join, exact or approximate"
+          }
+        },
+        "lookup": {
+          "label": "Lookup"
+        },
+        "semi": {
+          "label": "Semi Join"
+        },
+        "anti": {
+          "label": "Anti Join"
+        },
+        "union": {
+          "label": "Union",
+          "summary": "Combine inputs, drop duplicates"
+        },
+        "unionall": {
+          "label": "Union All",
+          "summary": "Combine inputs, keep all rows"
+        },
+        "intersect": {
+          "label": "Intersect",
+          "summary": "Rows present in all inputs"
+        },
+        "except": {
+          "label": "Except / Minus",
+          "summary": "Rows in the first input only"
+        },
+        "rownum": {
+          "label": "Row Number",
+          "summary": "ROW_NUMBER() over a window"
+        },
+        "denserank": {
+          "label": "Dense Rank"
+        },
+        "lead": {
+          "label": "Lead"
+        },
+        "lag": {
+          "label": "Lag"
+        },
+        "first": {
+          "label": "First Value"
+        },
+        "last": {
+          "label": "Last Value"
+        },
+        "ntile": {
+          "label": "NTile"
+        },
+        "tumble": {
+          "label": "Tumbling Window",
+          "summary": "Event-time tumbling windows that survive across runs. Rows are held until their window CLOSES, decided by a watermark (the greatest event time seen so far) rather than the wall clock - so replaying old data produces the windows that data belongs to instead of closing them all at once. Adds window_start / window_end. allowedLateness holds a window open past its end for out-of-order arrivals; anything later than that is dropped and counted, rather than re-emitted as a second partial copy of a window already delivered. Open windows and the watermark ride the deferred flush, so a failed batch keeps them."
+        },
+        "artifact": {
+          "copy": {
+            "label": "Copy Artifact",
+            "summary": "Land the BYTES of the artifacts named upstream somewhere durable, and emit a row per landed copy. Reads a uri column (whatever src.changed, src.artifact or a query produced) and copies from https://, s3://, sftp:// or a local path to an s3:// prefix or a local directory. Streamed and hashed in ONE pass: memory is bounded by the part size, not by the object, so a 40GB file does not become 40GB of RSS, and the sha256 is of the bytes that actually transferred. Naming: keep the source name, preserve its path under the prefix, or content-address it by hash. ifExists skip leaves an immutable raw zone alone rather than re-uploading. Emits uri / source_uri / name / media_type / size_bytes / sha256 / copied."
+          }
+        },
+        "archive": {
+          "extract": {
+            "label": "Extract Archive",
+            "summary": "Turn one archive artifact into one artifact per member. Reads a uri column of archives - ZIP, TAR, TAR.GZ or GZIP - and lands each member at an s3:// prefix or a local directory, emitting archive_uri / member_name / member_index / uri / media_type / compressed_size / size_bytes / sha256 so each member flows into whichever parser suits it. Generic on purpose: a ZIP of CSVs, a TAR of JSON and a GZIP of NDJSON all land the same way. TAR and GZIP are streamed straight from the source; a ZIP is spooled one archive at a time because its central directory is at the END of the file. Include and exclude globs pick members. An archive is a compression format, so an expansion limit refuses one that would fill the volume rather than discovering it from a disk-full error, and a member path can never escape the destination."
+          }
+        },
+        "sessionize": {
+          "label": "Sessionize",
+          "summary": "Assign a session id to event rows by inactivity gap (clickstream / analytics prep): a new session starts when the time gap from the previous event in the partition exceeds the threshold. Emits session_id (per-partition running integer) and optionally session_seq (event index within the session)."
+        },
+        "regex": {
+          "label": "Regex Replace",
+          "extract": {
+            "label": "Regex Extract",
+            "summary": "Extract a capture group from a column via regexp_extract"
+          },
+          "match": {
+            "label": "Regex Match",
+            "summary": "Boolean: does the regex match the column? (regexp_matches)"
+          }
+        },
+        "url": {
+          "parse": {
+            "label": "URL Parse",
+            "summary": "Extract scheme / host / port / path / query / fragment from a URL column"
+          }
+        },
+        "text": {
+          "similarity": {
+            "label": "Text Similarity",
+            "summary": "Pairwise string similarity between two columns - levenshtein / damerau / jaccard / jaro-winkler"
+          },
+          "base64": {
+            "label": "Base64",
+            "summary": "Encode a column to base64 text, or decode base64 back to bytes"
+          },
+          "padding": {
+            "label": "Pad String",
+            "summary": "Left or right pad to a fixed length (zero-pad IDs, right-pad for fixed-width output)"
+          },
+          "match": {
+            "label": "Text Match",
+            "summary": "Boolean: does the string contain / start with / end with a substring (DuckDB contains / starts_with / ends_with)"
+          },
+          "reverse": {
+            "label": "Reverse",
+            "summary": "Reverse the characters of a string column"
+          },
+          "repeat": {
+            "label": "Repeat",
+            "summary": "Repeat a string column N times"
+          },
+          "replace": {
+            "label": "Replace (literal)",
+            "summary": "Literal substring replace (no regex metacharacters)"
+          },
+          "slug": {
+            "label": "Slug",
+            "summary": "Generate a URL-safe slug: lowercase + hyphens, no punctuation"
+          },
+          "strip_html": {
+            "label": "Strip HTML",
+            "summary": "Remove HTML tags from a column (regex-based, keeps the text content)"
+          },
+          "tocolumns": {
+            "label": "Text to Columns",
+            "summary": "Split a delimited column into separate named columns (split_part), e.g. \"31.21 30.24\" into latitude and longitude"
+          }
+        },
+        "split": {
+          "label": "Split",
+          "summary": "Split a column into a LIST in one column - use Text to Columns for separate columns"
+        },
+        "concat": {
+          "label": "Concat"
+        },
+        "trim": {
+          "label": "Trim"
+        },
+        "case": {
+          "label": "Case Change"
+        },
+        "length": {
+          "label": "Length"
+        },
+        "substring": {
+          "label": "Substring"
+        },
+        "format": {
+          "label": "Format String"
+        },
+        "hash": {
+          "label": "Hash",
+          "summary": "Hash a column (md5 / sha1 / sha256) for anonymization or deterministic IDs"
+        },
+        "ip": {
+          "parse": {
+            "label": "IP Parse",
+            "summary": "Extract host / family / netmask / broadcast from IP or CIDR text via the inet extension"
+          }
+        },
+        "dt": {
+          "parse": {
+            "label": "Parse Date"
+          },
+          "format": {
+            "label": "Format Date"
+          },
+          "extract": {
+            "label": "Extract Part"
+          },
+          "diff": {
+            "label": "Date Diff"
+          },
+          "add": {
+            "label": "Date Add"
+          },
+          "trunc": {
+            "label": "Truncate"
+          },
+          "tz": {
+            "label": "Timezone Convert"
+          },
+          "bin": {
+            "label": "Time Bin",
+            "summary": "Round timestamps down to fixed-interval buckets (e.g. 5 minutes, 1 hour) for time-series grouping"
+          },
+          "now": {
+            "label": "Current Timestamp",
+            "summary": "Add a column with the pipeline run time - the standard loaded_at / processed_at stamp"
+          },
+          "epoch": {
+            "label": "Epoch Convert",
+            "summary": "Convert a TIMESTAMP to Unix epoch seconds, or epoch seconds back to TIMESTAMP"
+          }
+        },
+        "num": {
+          "round": {
+            "label": "Round"
+          },
+          "mod": {
+            "label": "Modulo"
+          },
+          "abs": {
+            "label": "Absolute"
+          },
+          "log": {
+            "label": "Logarithm"
+          },
+          "power": {
+            "label": "Power"
+          },
+          "sqrt": {
+            "label": "Square Root"
+          },
+          "bucketize": {
+            "label": "Bucketize",
+            "summary": "Bin a numeric column into N equal-width buckets between low and high (width_bucket)"
+          },
+          "zscore": {
+            "label": "Z-Score",
+            "summary": "Per-row standardized value: (value - mean) / stddev across the whole input"
+          },
+          "clamp": {
+            "label": "Clamp",
+            "summary": "Clip values to a [low, high] range - cap outliers before stats"
+          },
+          "sign": {
+            "label": "Sign",
+            "summary": "Sign of a number: -1, 0, or +1"
+          }
+        },
+        "pivot": {
+          "label": "Pivot",
+          "summary": "Rows to columns"
+        },
+        "unpivot": {
+          "label": "Unpivot",
+          "summary": "Columns to name/value rows (wide to long)"
+        },
+        "denorm": {
+          "label": "Denormalize",
+          "summary": "Collapse rows per group, joining columns into delimited cells"
+        },
+        "norm": {
+          "label": "Normalize",
+          "summary": "Explode a delimited or array column into rows"
+        },
+        "transpose": {
+          "label": "Transpose",
+          "summary": "Swap rows and columns"
+        },
+        "json": {
+          "parse": {
+            "label": "Parse JSON"
+          },
+          "stringify": {
+            "label": "Stringify JSON"
+          },
+          "flatten": {
+            "label": "Flatten"
+          },
+          "path": {
+            "label": "JSONPath Extract"
+          },
+          "merge": {
+            "label": "Merge Objects"
+          },
+          "array_agg": {
+            "label": "Array Aggregate",
+            "summary": "Collapse rows into a JSON array per group (json_group_array)"
+          }
+        },
+        "jq": {
+          "label": "jq Filter",
+          "summary": "Transform a JSON column with a jq program (in-process jaq, no external jq)"
+        },
+        "arr": {
+          "explode": {
+            "label": "Explode / Unnest"
+          },
+          "collect": {
+            "label": "Collect List"
+          },
+          "element": {
+            "label": "Element At"
+          },
+          "contains": {
+            "label": "Contains"
+          },
+          "distinct": {
+            "label": "Array Distinct"
+          },
+          "length": {
+            "label": "Array Length",
+            "summary": "Scalar length of a list / array column"
+          }
+        },
+        "zip": {
+          "label": "Zip Arrays to Table",
+          "summary": "Zip a headings list and a list of row-arrays (e.g. {headings:[...], rows:[[...]]}) into one row per record with a real column per heading"
+        },
+        "incremental": {
+          "label": "Incremental Load",
+          "summary": "Pass only rows whose watermark column (e.g. updated_at, id) is past the last successful run. The new high-water mark is saved to workspace state and advances only when the whole run succeeds - so reruns never skip rows that were not delivered."
+        },
+        "cdc": {
+          "diff": {
+            "label": "Diff Detect",
+            "summary": "Tag inserted/updated/deleted rows vs a previous snapshot"
+          },
+          "scd1": {
+            "label": "SCD Type 1",
+            "summary": "Resolved current state: cur + prev rows whose key is not in cur"
+          },
+          "scd2": {
+            "label": "SCD Type 2",
+            "summary": "Maintain versioned history: close changed rows, insert new versions"
+          },
+          "scd3": {
+            "label": "SCD Type 3",
+            "summary": "Keep the PREVIOUS value of each tracked attribute in a sibling previous_<col> column. Main input is the current rows; connect the prior snapshot to the previous (lookup) port. Per tracked column, outputs current + previous_<col> joined on the key (NULL for new keys). Optional effective-date stamp."
+          },
+          "upsert": {
+            "label": "Merge / Upsert",
+            "summary": "Emit the upsert payload: new + changed rows from cur"
+          }
+        },
+        "diffsummary": {
+          "label": "Diff Summary",
+          "summary": "Reduce a change feed (a change_type column, e.g. from DuckLake Data Diff) to a single summary row: added / removed / updated / total_changes counts plus a ready-made summary text. Feed it into LLM Transform for an AI narrative, or into a validator to assert expected counts in CI."
+        },
+        "row_hash": {
+          "label": "Row Hash (fingerprint)",
+          "summary": "Hash N columns into one fingerprint column. md5 / sha1 / sha256. Stable across runs - feed downstream diff / dedup / change detection"
+        },
+        "audit": {
+          "label": "Audit Stamp",
+          "summary": "Append _loaded_at / _loaded_date / _source / _batch_id columns to every row. Standard warehouse provenance pattern"
+        },
+        "ai": {
+          "embed": {
+            "label": "Embeddings",
+            "summary": "Per-row embedding via any OpenAI-compatible /v1/embeddings endpoint. Props: inputColumn (default `text`), outputColumn (default `embedding`), model (default `text-embedding-3-small`), apiKey (required, sent as Bearer), baseUrl (default `https://api.openai.com` - point at Cohere, Voyage, llama.cpp embed server, etc), batchSize (default 100)."
+          },
+          "llm": {
+            "label": "LLM Transform",
+            "summary": "Per-row LLM completion via any OpenAI-compatible /v1/chat/completions endpoint. Props: promptTemplate with `{column}` substitution (or inputColumn for passthrough), outputColumn (default `completion`), model (default `gpt-4o-mini`), apiKey (required), baseUrl, systemPrompt, temperature. One HTTP call per row - use xf.rows.head to sample before unleashing on big tables."
+          },
+          "chunk": {
+            "label": "Text Chunker",
+            "summary": "Split long text into chunks for RAG / embedding pipelines. No API call - pure local char-window splitting with overlap. Props: inputColumn (default `text`), outputColumn (default `chunk`), chunkSize (default 1000), chunkOverlap (default 100), mode (`explode` = one row per chunk with chunk_index/chunk_count, `array` = chunks as a column)."
+          },
+          "pii": {
+            "label": "PII Redact",
+            "summary": "Regex-based PII redaction (email, phone, SSN, credit card). No API call. Props: inputColumn (default `text`), outputColumn (defaults to input - overwrites in place), types (comma-list subset; empty = all). LLM-backed redaction is a follow-up."
+          },
+          "classify": {
+            "label": "Classify",
+            "summary": "Per-row LLM-backed classification. Props: inputColumn (default `text`), outputColumn (default `category`), categories (required, comma-separated list), model (default `gpt-4o-mini`), apiKey, baseUrl. The model is prompted to pick exactly one category; anything outside the list normalizes to `UNKNOWN`. One HTTP call per row. provider `jev` or `kev` asks a decision model a typed choice question instead, so the answer is always on the list and `<outputColumn>_confidence` holds its probability; Kev runs on your own server and needs no key."
+          },
+          "dedupe": {
+            "label": "Semantic Dedupe",
+            "summary": "Drop near-duplicate rows by cosine similarity over a pre-computed embedding column (typically from xf.ai.embed upstream). Props: embeddingColumn (default `embedding`), threshold (default 0.95). No API call; pure local math. O(N^2) - chain after xf.rows.head if your dataset is huge."
+          },
+          "vector_search": {
+            "label": "Vector Similarity Search",
+            "summary": "Rank rows by similarity to a query vector via DuckDB vss"
+          },
+          "text_search": {
+            "label": "Full-Text Search",
+            "summary": "BM25 keyword search over text columns via DuckDB fts"
+          }
+        },
+        "geo": {
+          "distance": {
+            "label": "Spatial Distance",
+            "summary": "Distance from each row to a target geometry; auto-picks planar or spheroid from the CRS"
+          },
+          "length": {
+            "label": "Spatial Length",
+            "summary": "Length of each line; auto-picks planar or spheroid metres from the CRS"
+          },
+          "perimeter": {
+            "label": "Spatial Perimeter",
+            "summary": "Perimeter of each polygon; auto-picks planar or spheroid metres from the CRS"
+          },
+          "area": {
+            "label": "Spatial Area",
+            "summary": "Area of each polygon; auto-picks planar or spheroid metres from the CRS"
+          },
+          "buffer": {
+            "label": "Spatial Buffer",
+            "summary": "A buffered geometry around each row (ST_Buffer)"
+          },
+          "intersects": {
+            "label": "Spatial Intersects",
+            "summary": "Boolean: does each row overlap a target geometry? (ST_Intersects)"
+          },
+          "flip": {
+            "label": "Flip Coordinates",
+            "summary": "Swap X/Y of every vertex to fix lat,lon vs lon,lat order (ST_FlipCoordinates)"
+          },
+          "setcrs": {
+            "label": "Define Projection",
+            "summary": "Assign a CRS to geometry with missing/unknown CRS, without moving the coordinates (ST_SetCRS)"
+          },
+          "reproject": {
+            "label": "Reproject Geometry",
+            "summary": "Reproject a geometry column from one CRS to another (ST_Transform)"
+          },
+          "create": {
+            "label": "Create Geometry",
+            "summary": "Build a geometry column from X/Y coordinates, WKT, or WKB (ST_Point / ST_GeomFromText / ST_GeomFromWKB)"
+          },
+          "clip": {
+            "label": "Clip Geometry",
+            "summary": "Two-input overlay (#217): keeps every attribute of the input layer on the main input and replaces its geometry with the part inside the clip layer on the second input. The clip layer is dissolved with ST_Union_Agg first, so a feature spanning several clip polygons yields one row rather than one per polygon. Features that do not intersect are dropped. Both layers must share a CRS or the run fails naming each one."
+          },
+          "erase": {
+            "label": "Erase Geometry",
+            "summary": "Two-input overlay (#218): keeps every attribute of the input layer on the main input and subtracts the erase layer on the second input (ST_Difference). The erase layer is dissolved with ST_Union_Agg first, since differencing each feature in turn would only remove the last. Features left with no geometry are dropped. Both layers must share a CRS or the run fails naming each one."
+          }
+        },
+        "log": {
+          "label": "Log Rows",
+          "summary": "Pass rows through and print them to Output"
+        },
+        "assert": {
+          "label": "Assert",
+          "summary": "Hard-fail the pipeline if any row violates a SQL predicate (defensive ETL check)"
+        },
+        "dbt": {
+          "label": "dbt",
+          "summary": "Run dbt against the pipeline's DuckDB database. Either write one inline model right here (reference the upstream node as {{ var('duckle_input') }}), or set `projectDir` to an existing dbt project (folder with dbt_project.yml). The engine generates the dbt-duckdb profiles.yml automatically, so models read upstream node tables and downstream nodes read the models dbt builds. Set `command` (default `run`); optional `outputModel` reads a built model back as the node output. dbt is set up automatically on first launch, so no manual install is needed."
+        }
+      },
+      "snk": {
+        "csv": {
+          "label": "CSV"
+        },
+        "tsv": {
+          "label": "TSV",
+          "summary": "Write tab-separated files"
+        },
+        "text": {
+          "label": "Raw text",
+          "summary": "Write one column as plain lines, each value exactly as it is: no header, no quoting, no escaping"
+        },
+        "sql": {
+          "label": "SQL statements",
+          "summary": "Run your own SQL on the upstream rows (as `input`): COPY ... TO in any format DuckDB writes, INSERT into an attached database"
+        },
+        "json": {
+          "label": "JSON"
+        },
+        "jsonl": {
+          "label": "JSONL / NDJSON"
+        },
+        "xml": {
+          "label": "XML",
+          "summary": "Write rows as XML via `quick-xml`. Default shape: `<root><row><col>val</col>...</row>...</root>`. rootElement / rowElement override the wrapper names. Complex (object/array) cell values are JSON-encoded inside CDATA so the file round-trips back through src.xml losslessly."
+        },
+        "excel": {
+          "label": "Excel (XLSX)",
+          "summary": "Write .xlsx via the DuckDB excel extension"
+        },
+        "parquet": {
+          "label": "Parquet"
+        },
+        "vortex": {
+          "label": "Vortex",
+          "summary": "Write rows as a Vortex columnar file (.vortex) via the bundled duckle-lance sidecar. Next-gen columnar format with fast random access; the engine bridges the upstream rows through Parquet into Vortex."
+        },
+        "avro": {
+          "label": "Avro",
+          "summary": "Write rows as an Apache Avro container file via the pure-Rust `apache-avro` crate. Schema is inferred from the first row's column types (long / double / string / boolean) - or supply a JSON Avro schema via the schemaJson field to override. recordName names the inferred record (default `Row`)."
+        },
+        "qvd": {
+          "label": "Qlik QVD",
+          "summary": "Write rows as a Qlik QVD file (.qvd) via a clean-room pure-Rust encoder (no Qlik runtime). Builds the per-column symbol tables + bit-stuffed index; values are typed per cell (int / double / string), nulls preserved. Round-trips with the QVD source and loads in QlikView / Qlik Sense."
+        },
+        "arrow": {
+          "label": "Arrow IPC / Feather",
+          "summary": "Write rows as one Arrow IPC file (Feather version 2) or stream, for pandas, Polars, R or Spark to read, uncompressed or with LZ4 or ZSTD. Types stay typed, lists and structs included; a HUGEINT goes as a 38-digit decimal rather than a DOUBLE, and a UUID as its text. The file replaces the old one only once it is complete."
+        },
+        "orc": {
+          "label": "ORC",
+          "summary": "Write rows as one Apache ORC file via the pure-Rust `orc-rust` crate, Snappy-compressed unless you pick ZSTD, ZLIB, LZ4 or none. Takes booleans, integers, floats, text, binary, dates and timestamps; an unsigned integer widens to the next signed type and a UUID or JSON value goes as text. A DECIMAL, TIME, list, struct or map column is refused by name, before anything is written, to be cast upstream."
+        },
+        "model": {
+          "label": "Model Card",
+          "summary": "Register a trained model. The card IS the upstream row - the artifact URI your training script wrote, plus whatever metrics, framework and hashes it recorded - written to <path>/<name>/<version>.json with a latest.json pointer beside it. It needs exactly one row and a version column. The write happens only if the whole run succeeds, so a training pipeline that fails later never registers a model, and a failed retrain never moves the pointer off the model that still works."
+        },
+        "yaml": {
+          "label": "YAML",
+          "summary": "Write the upstream rows as a top-level YAML array (`- key: value` per row)."
+        },
+        "toml": {
+          "label": "TOML",
+          "summary": "Write the upstream rows as TOML. TOML disallows a top-level array so the engine wraps under a `rows` key: `[[rows]]` per row."
+        },
+        "spatial": {
+          "label": "Geospatial (GeoJSON / GeoPackage / ...)",
+          "summary": "Write geospatial files via the spatial extension"
+        },
+        "ftp": {
+          "label": "File Transfer",
+          "summary": "Upload pipeline output over FTP / FTPS / SFTP"
+        },
+        "huggingface": {
+          "label": "Hugging Face dataset",
+          "summary": "Push the pipeline output to a Hugging Face Hub dataset repo. The engine materializes a Parquet and commits it over the Hub API (create-repo -> preupload -> git-LFS -> commit). Needs a write-scoped token; the repo is created if it does not exist."
+        },
+        "iceberg": {
+          "label": "Apache Iceberg",
+          "summary": "Write a full Iceberg table (data/ + metadata/) via DuckDB v1.5"
+        },
+        "ducklake": {
+          "label": "DuckLake",
+          "summary": "Write a table into a DuckLake catalog"
+        },
+        "delta": {
+          "label": "Delta Lake",
+          "summary": "Append, upsert, update or delete by key in a Delta Lake table, local or on OneLake, ADLS, S3 or GCS, creating it from the input columns on first use. Columns are matched by name and a mismatch is refused, never dropped or filled with NULL."
+        },
+        "postgres": {
+          "label": "PostgreSQL",
+          "summary": "Write to PostgreSQL via the DuckDB postgres extension"
+        },
+        "cockroach": {
+          "label": "CockroachDB",
+          "summary": "Write to CockroachDB via the DuckDB postgres extension (Cockroach speaks the Postgres wire protocol)"
+        },
+        "mysql": {
+          "label": "MySQL",
+          "summary": "Write to MySQL via the DuckDB mysql extension"
+        },
+        "mariadb": {
+          "label": "MariaDB",
+          "summary": "Write to MariaDB via the DuckDB mysql extension (MariaDB speaks the MySQL wire protocol)"
+        },
+        "sqlserver": {
+          "label": "SQL Server",
+          "summary": "INSERT to SQL Server via TDS (multi-row VALUES batched at 1000 rows, the SQL Server cap)."
+        },
+        "oracle": {
+          "label": "Oracle",
+          "summary": "INSERT to Oracle via the official `oracle` Rust crate. Built into the shipped binary - users need Oracle Instant Client on the library path at runtime. Multi-row INSERT ALL ... SELECT 1 FROM dual idiom batched at 1000 rows."
+        },
+        "teradata": {
+          "label": "Teradata",
+          "summary": "Write to Teradata through its free ODBC driver. Install the Teradata ODBC driver, then connect with friendly fields, a DSN, or a full ODBC connection string. Append creates the table if missing then appends; Overwrite clears it first. No upsert."
+        },
+        "db2": {
+          "label": "IBM DB2",
+          "summary": "Write to IBM DB2 through the IBM Data Server ODBC driver. Creates the table if missing from the upstream column types; Append adds rows, Overwrite clears it first. Booleans land in SMALLINT as 1/0, which DB2 for z/OS also accepts. No upsert."
+        },
+        "sqlite": {
+          "label": "SQLite",
+          "summary": "Write a table into a SQLite file"
+        },
+        "access": {
+          "label": "Microsoft Access",
+          "summary": "Write a table into an Access database (.accdb / .mdb), creating the file and the table when missing. Append or overwrite in one transaction; an empty upstream leaves the table alone. Windows only, through the Microsoft Access ODBC driver."
+        },
+        "turso": {
+          "label": "Turso / libSQL",
+          "summary": "INSERT rows into a Turso (libSQL) database over the HTTP pipeline API. Creates the table if missing from the upstream column types; Append adds rows, Overwrite clears it first. Values go up as bound parameters, batched (default 500)."
+        },
+        "duckdb": {
+          "label": "DuckDB",
+          "summary": "Write a table into a DuckDB file"
+        },
+        "clickhouse": {
+          "label": "ClickHouse",
+          "summary": "INSERT to ClickHouse via the HTTP interface (FORMAT JSONEachRow). Batched at 10k rows by default."
+        },
+        "druid": {
+          "label": "Apache Druid",
+          "summary": "Ingest rows into a Druid datasource with a native batch (index_parallel) task that carries them inline, then follow the task until it succeeds or fails. Dimensions are typed from the input columns; append adds rows, replace overwrites the time chunks they cover."
+        },
+        "execsource": {
+          "label": "Execute in Source",
+          "summary": "In-database processing: run a CREATE TABLE AS query on the source server itself (Postgres / MySQL) via postgres_execute / mysql_execute. The transform executes in the database and the result lands there, with no round-trip through DuckDB. Self-contained: no input needed."
+        },
+        "jdbc": {
+          "label": "Generic JDBC"
+        },
+        "motherduck": {
+          "label": "MotherDuck",
+          "summary": "Write a table into MotherDuck via ATTACH md:"
+        },
+        "athena": {
+          "execute": {
+            "label": "Run in Athena (DuckDB)",
+            "summary": "Run one DuckDB SQL statement in Amazon Athena on its DuckDB engine (an AWS preview), which spreads a large one over many workers (DuckDB Scales): an INSERT or CREATE TABLE AS over Iceberg tables in the Glue Data Catalog, with the data never leaving AWS. Self-contained: no input needed."
+          }
+        },
+        "quack": {
+          "label": "DuckDB Quack",
+          "summary": "Write a table to a remote DuckDB instance over the Quack protocol (HTTP on port 9494). Supports append / overwrite / truncate / upsert modes via the standard relational sink path."
+        },
+        "gizmosql": {
+          "label": "GizmoSQL",
+          "summary": "Write rows to a table on a GizmoSQL (Arrow Flight SQL) server via CREATE + batched INSERT over the clean-room pure-Rust Flight SQL client. Append or overwrite; TLS optional."
+        },
+        "snowflake": {
+          "label": "Snowflake",
+          "summary": "INSERT to a Snowflake table via the SQL API (/api/v2/statements) with PAT (Personal Access Token) bearer auth. Multi-row INSERTs batched at 1000 rows by default."
+        },
+        "bigquery": {
+          "label": "BigQuery",
+          "summary": "Write tables to BigQuery via the duckdb-bigquery community extension"
+        },
+        "redshift": {
+          "label": "Redshift",
+          "summary": "Write Redshift via the postgres ATTACH path (Postgres wire on port 5439); overwrite / append / truncate / upsert all supported via the existing PG sink modes"
+        },
+        "databricks": {
+          "label": "Databricks SQL",
+          "summary": "INSERT to a Databricks table via the Statement Execution API with PAT Bearer auth. Multi-row INSERTs batched at 1000 rows; sync wait up to 50s."
+        },
+        "synapse": {
+          "label": "Azure Synapse",
+          "summary": "Azure Synapse rides the SQL Server TDS wire - same connection form as snk.sqlserver."
+        },
+        "salesforce": {
+          "label": "Salesforce",
+          "summary": "Write rows into a Salesforce object via the REST sObject Collections API (<=200 records/request). insert / update / upsert (by external Id) / delete; auth is a Bearer token or OAuth 2.0 client-credentials (a fresh token minted per run from a connected app). For migration-scale loads use Salesforce Bulk.",
+          "bulk": {
+            "label": "Salesforce Bulk",
+            "summary": "Write rows into a Salesforce object via Bulk API 2.0 - the migration-scale path. DuckDB streams the upstream to CSV on disk and each <=90MB part runs as an async job (insert / update / upsert / delete / hardDelete). Same Bearer / OAuth client-credentials auth as Salesforce. Result sets are written to an optional Results directory."
+          }
+        },
+        "gsheets": {
+          "label": "Google Sheets",
+          "summary": "Write the upstream rows into a Google Sheet through the Sheets API: replace a range (cleared, then a header and the rows) or append below what is there. Values are written as they are, so one that looks like a formula stays text. Signs in with a service account key, the sheet shared with its email as an editor."
+        },
+        "sharepoint": {
+          "label": "SharePoint Server",
+          "summary": "SharePoint Server on premises over REST, signed in with Windows authentication (NTLM). Rows become list items, or the output uploads as a document library file (CSV, TSV, Parquet, JSON, Excel). An upstream with no rows changes nothing."
+        },
+        "s3": {
+          "label": "Amazon S3",
+          "summary": "Write via DuckDB httpfs"
+        },
+        "gcs": {
+          "label": "Google Cloud Storage",
+          "summary": "Write via DuckDB httpfs"
+        },
+        "azureblob": {
+          "label": "Azure Blob Storage",
+          "summary": "Write via the azure extension"
+        },
+        "minio": {
+          "label": "MinIO",
+          "summary": "Write via S3-compatible endpoint"
+        },
+        "r2": {
+          "label": "Cloudflare R2",
+          "summary": "Write via S3-compatible endpoint"
+        },
+        "b2": {
+          "label": "Backblaze B2",
+          "summary": "Write via S3-compatible endpoint"
+        },
+        "kafka": {
+          "label": "Apache Kafka",
+          "summary": "Produce one Kafka record per upstream row via the pure-Rust `rskafka` driver. Record key = optional keyColumn value; record value = JSON-stringified row. Records go to a single partition (partitionId, default 0); pipelined batching (default 500 records per produce call). Every write is acknowledged by the full in-sync replica set (acks=all) - the driver does not offer a weaker setting."
+        },
+        "redpanda": {
+          "label": "Redpanda",
+          "summary": "Same wire protocol as Kafka - rides the rskafka driver. Use snk.kafka semantics."
+        },
+        "pulsar": {
+          "label": "Apache Pulsar",
+          "summary": "Produce each row as one message over Pulsar's WebSocket API, the row as JSON, keyed by a column when one is named; the run succeeds once every message is acknowledged."
+        },
+        "nats": {
+          "label": "NATS JetStream",
+          "summary": "Publish each upstream row as one NATS message via the pure-Rust `async-nats` driver. Payload = JSON-stringified row. Optional subjectSuffixColumn appends a per-row suffix (subject.value) for routed multi-tenant publishing."
+        },
+        "rabbit": {
+          "label": "RabbitMQ",
+          "summary": "Publish each upstream row as one persistent-delivery-mode AMQP 0.9.1 message via the pure-Rust `lapin` driver. Configurable exchange + routingKey; empty exchange = default direct exchange (route to queue named by routingKey)."
+        },
+        "pubsub": {
+          "label": "GCP Pub/Sub",
+          "summary": "Publish messages via the Pub/Sub REST API (POST /v1/projects/{p}/topics/{t}:publish). Each upstream row -> one base64-encoded message. Auth via OAuth2 Bearer access token. Batched at 100 messages per request (Pub/Sub max)."
+        },
+        "sqs": {
+          "label": "AWS SQS",
+          "summary": "Send each upstream row to an Amazon SQS queue as one message, the row as JSON or one column as the body, ten to a SendMessageBatch call over direct HTTP + AWS SigV4 (no AWS SDK). Fills the message group and deduplication id of a FIFO queue from columns. What SQS fails on its side is sent again; a message it refuses fails the run, naming the row."
+        },
+        "influxdb": {
+          "label": "InfluxDB",
+          "summary": "Write each upstream row to InfluxDB 2, 3 or 1.8+ as one line of line protocol: a fixed measurement or one from a column, tag columns, field columns typed from theirs (integers, unsigned, floats, booleans, text), and a time column in ns, us, ms or s. Every line is built before the first write, so a row that cannot be one sends nothing; a busy server is asked again."
+        },
+        "mqtt": {
+          "label": "MQTT",
+          "summary": "Publish each upstream row to an MQTT 3.1.1 broker as one message, to a fixed topic or to one from a column, the row as JSON or one column as the payload, retained if asked. At QoS 1 the broker acknowledges every message before the run succeeds. Duckle speaks MQTT itself, over TLS for mqtts://."
+        },
+        "servicebus": {
+          "label": "Azure Service Bus",
+          "summary": "Send each upstream row to a Service Bus queue or topic as one message over its REST API (no Azure SDK), the row as JSON or one column as the body, in batches of up to 256 KiB. Message and session ids come from columns, for duplicate detection and sessions. A busy namespace is asked again; a refusal fails the run with the reason Service Bus gave."
+        },
+        "kinesis": {
+          "label": "AWS Kinesis",
+          "summary": "Put each upstream row into a Kinesis data stream as one record, its data the row as JSON, with PutRecords over direct HTTP + AWS SigV4 (no AWS SDK). Up to 500 records and 5 MiB a call; the records Kinesis refuses (a shard over its write limit) are sent again, and any still refused fail the run. Partition key from a column, or spread by position. Record order is not kept."
+        },
+        "websocket": {
+          "label": "WebSocket",
+          "summary": "Connect to a ws:// or wss:// URL and send each upstream row as a text frame - the whole row as JSON, or one column when messageColumn is set - then close. For pushing processed results to real-time dashboards or WebSocket APIs."
+        },
+        "wsserver": {
+          "label": "WebSocket server",
+          "summary": "Hold a WebSocket port open and broadcast each upstream row, as one JSON message, to every consumer attached: browsers or services connect to ws://host:port/path. Runs under `duckle-runner follow`, which keeps the port and its consumers from one pass to the next; a single run refuses it. A consumer that cannot keep up loses its oldest queued rows, counted in the pass report, and there is no replay: a broadcast is not a delivery."
+        },
+        "rest": {
+          "label": "REST",
+          "summary": "HTTP POST one batched request containing the result as a JSON array (configurable method, headers, body shape)"
+        },
+        "webhook": {
+          "label": "Webhook",
+          "summary": "HTTP POST one request per row, body = row JSON (configurable method + headers)"
+        },
+        "dhis2": {
+          "label": "DHIS2",
+          "summary": "Import rows into DHIS2. Set url to https://<host>/api/dataValueSets (importType aggregate) or https://<host>/api/tracker (importType tracker + trackerResource trackedEntities/events/enrollments/relationships). Rows are chunked (chunkSize, default 1000) and wrapped in the collection key DHIS2 expects. importStrategy defaults to CREATE_AND_UPDATE, which IS the DHIS2 upsert; dryRun validates without committing. The import summary is parsed, not discarded: conflicts, error reports and a non-zero ignored count fail the run by default (failOnConflict), because DHIS2 answers HTTP 200 even when it rejects every record. Sent synchronously (async=false) so the outcome is known per chunk rather than left in a job queue."
+        },
+        "graphql": {
+          "label": "GraphQL Mutation",
+          "summary": "POST a GraphQL mutation per upstream row. The mutation body can reference row fields via ${field} substitution."
+        },
+        "email": {
+          "label": "Email (SMTP)",
+          "summary": "Per-row SMTP send via pure-Rust `lettre` + rustls TLS. Props: host (required), port (default 587), user/password (optional - skip for relay-only servers), fromAddress (required), toColumn (default `to`), subjectColumn (default `subject`), bodyColumn (default `body`). Plain text only for v1; HTML / attachments are follow-ups."
+        },
+        "mongodb": {
+          "label": "MongoDB",
+          "summary": "Insert documents into a MongoDB collection via the official driver. Bulk insert_many batched at 1000 docs by default; replace mode drops the collection first."
+        },
+        "cassandra": {
+          "label": "Cassandra",
+          "summary": "INSERT rows into a Cassandra table via the scylla CQL driver (one INSERT per row; CQL has no multi-row VALUES)."
+        },
+        "scylla": {
+          "label": "ScyllaDB",
+          "summary": "Same wire as snk.cassandra - INSERT via the scylla CQL driver."
+        },
+        "redis": {
+          "label": "Redis",
+          "summary": "SET each row's keyColumn -> valueColumn into Redis via the sync `redis` Rust client. Optional ttlSeconds adds an EXPIRE. If valueColumn is empty, the whole row is JSON-stringified as the value. Pipelined in chunks (default 1000)."
+        },
+        "neo4j": {
+          "label": "Neo4j",
+          "summary": "Write rows as Neo4j nodes over the HTTP Query API. Rows ride up as one $rows parameter expanded with UNWIND, so a batch is one round trip. Set mergeKeys to MERGE on those properties (re-running updates the matched nodes) instead of CREATE; or supply your own Cypher that consumes $rows."
+        },
+        "elastic": {
+          "label": "Elasticsearch",
+          "summary": "Bulk-index docs via the _bulk NDJSON API (configurable host, index, ApiKey auth)"
+        },
+        "opensearch": {
+          "label": "OpenSearch",
+          "summary": "Bulk-index docs via the OpenSearch _bulk NDJSON API (same shape as Elasticsearch)"
+        },
+        "manticore": {
+          "label": "Manticore Search",
+          "summary": "Index rows into a Manticore table via the HTTP JSON /bulk API (port 9308). NDJSON, one line per row, with the document nested inside the action ({\"insert\":{\"table\":\"t\",\"doc\":{...}}}) - not Elasticsearch's action/doc pair. Insert or replace (upsert by id), batched at 1000 rows. A batch Manticore rejects comes back as HTTP 200 with errors:true, and fails the run rather than reporting a write that did not happen."
+        },
+        "pgvector": {
+          "label": "pgvector (Postgres)",
+          "summary": "Write embeddings to a Postgres table (server must have CREATE EXTENSION vector)"
+        },
+        "pinecone": {
+          "label": "Pinecone",
+          "summary": "Upsert vectors to a Pinecone index via /vectors/upsert with Api-Key auth"
+        },
+        "qdrant": {
+          "label": "Qdrant",
+          "summary": "Upsert points to a Qdrant collection via PUT /collections/{name}/points"
+        },
+        "weaviate": {
+          "label": "Weaviate",
+          "summary": "Batch upsert objects to a Weaviate cluster via /v1/batch/objects with Bearer auth"
+        },
+        "chroma": {
+          "label": "Chroma",
+          "summary": "Upsert rows into a Chroma collection, made if it is not there: an id, an embedding (a list of numbers, which Chroma requires) and an optional document from the columns named, the other columns as metadata. Batches are held to what the server takes."
+        },
+        "milvus": {
+          "label": "Milvus",
+          "summary": "Insert rows to a Milvus collection via /v1/vector/insert"
+        },
+        "pixeltable": {
+          "label": "Pixeltable",
+          "summary": "Write rows into a Pixeltable table (#223). Duckle COPYs the upstream rows to Parquet and Pixeltable inserts the file directly. Insert appends to an existing table; Create builds one from the incoming rows. Needs a Python with pixeltable installed; the desktop app provisions one on first use."
+        },
+        "lancedb": {
+          "label": "LanceDB",
+          "summary": "Write rows to a Lance table (create/overwrite or append) via the bundled duckle-lance sidecar."
+        }
+      },
+      "ctl": {
+        "replicate": {
+          "label": "Replicate / Tee",
+          "summary": "Send the same data to multiple downstream outputs"
+        },
+        "switch": {
+          "label": "Switch / Conditional Split",
+          "summary": "Route rows to case_1..N outputs by condition; first match wins"
+        },
+        "merge": {
+          "label": "Merge Streams",
+          "summary": "Concatenate multiple input streams (UNION ALL)"
+        },
+        "iterate": {
+          "label": "Iterate",
+          "summary": "Runs a referenced pipeline N times. Sub-pipeline gets ${ITER_INDEX} (0..N-1) substituted into its props before each call. Side-effect model - sub-pipeline output isn't composed into the parent (true block-scope iteration needs the DAG refactor in docs/dag-block-refactor.md)."
+        },
+        "foreach": {
+          "label": "For Each",
+          "summary": "Runs a referenced pipeline once per upstream row. ${ITER_INDEX} + ${ITER_ITEM_<FIELD>} (uppercased) substituted into the sub-pipeline props. Side-effect model."
+        },
+        "wait": {
+          "label": "Wait / Delay",
+          "summary": "Sleep for a fixed number of milliseconds before passing rows through (smoke tests, rate-limit a downstream API)"
+        },
+        "schedule": {
+          "label": "Schedule"
+        },
+        "throttle": {
+          "label": "Throttle",
+          "summary": "Insert an inter-stage delay derived from a rows-per-second target (best-effort for batch pipelines, hook is in place for streaming)"
+        },
+        "runpipeline": {
+          "label": "Run Pipeline",
+          "summary": "Reads + executes another pipeline file inline as a side effect, then passes the upstream view through unchanged. Useful for triggering helper pipelines (refresh dimension tables, kick off cleanup) without composing their output into the parent."
+        },
+        "trigger": {
+          "label": "Trigger Pipeline",
+          "summary": "Alias of ctl.runpipeline; same executor branch."
+        },
+        "runjob": {
+          "label": "Run Job",
+          "summary": "Calls a child pipeline (job) as a side effect, passing parent context variables that are substituted as ${VAR} into the child before it runs. Chain several Run Job nodes to build a Master Job that orchestrates child jobs in sequence. The child runs in its own temp DB; its output is not composed back into the parent."
+        },
+        "subflow": {
+          "label": "Sub-flow",
+          "summary": "Run another pipeline as one node here, its rows passing through it (a Talend joblet, a Hop mapping). Its ports are the sub-flow's Sub-flow input and output nodes, by name; the engine puts the sub-flow's steps in place of this node when it plans the run.",
+          "in": {
+            "label": "Sub-flow input",
+            "summary": "A sub-flow's way in: the rows a calling pipeline wires to this port. Run on its own, the sub-flow reads the sample file set here instead."
+          },
+          "out": {
+            "label": "Sub-flow output",
+            "summary": "A sub-flow's way out: the rows leaving through this port, to whatever the calling pipeline wires to it."
+          }
+        },
+        "parallelize": {
+          "label": "Parallelize",
+          "summary": "Runs the independent downstream branches wired to its outputs concurrently. The upstream input is snapshotted once and each branch reads that snapshot in its own isolated execution, joining when all finish (any branch failure fails the node)."
+        },
+        "file": {
+          "label": "File Operation",
+          "summary": "One typed filesystem operation: copy, move or delete a file. Staging a file between a landing area and a working area is ordinary batch work; before this the only filesystem-capable component ran a shell command, which cannot serve both platforms from one authored pipeline."
+        },
+        "anchor": {
+          "label": "Sequence Anchor",
+          "summary": "Does no work itself. It exists so ordering links have something to attach to: wire a trigger out of it to say what runs after, or into it to say what must finish first. Takes no input and produces no rows, so it never joins the data flow."
+        },
+        "setvar": {
+          "label": "Set Run Variable",
+          "summary": "Work out a value while the run is under way and let later steps in the same pipeline ask for it as ${name}: the date on the batch just read, the id just written. Wired to rows the expression is read against them; wired to nothing it stands on its own. The static context cannot carry these, because nothing knows them until the run has started."
+        },
+        "checkpoint": {
+          "label": "Checkpoint",
+          "summary": "Pass rows through and also write a parquet snapshot to a path - the durable artifact a future run can read back via src.parquet"
+        },
+        "try": {
+          "label": "Try / Catch",
+          "summary": "Installs a fallback pipeline. If any downstream stage in this execution fails, the fallback runs as a side effect before the original error surfaces - useful for notifications, rollbacks, cleanup. Slice of the DAG-block refactor; true continuation-style try/catch needs the multi-week refactor (see docs/dag-block-refactor.md)."
+        },
+        "retry": {
+          "label": "Retry",
+          "summary": "Per-stage retry already lives in the Advanced tab (Retry attempts + Retry backoff) on every node - no separate component needed. A DAG-scoped retry block (wrap N stages, retry the whole group) still needs the DAG-block refactor; use ctl.try with a recovery fallback for now."
+        },
+        "deadletter": {
+          "label": "Dead Letter Queue",
+          "summary": "Terminal sink for rejected rows - parquet or csv at a configurable path; conventionally wired to an upstream node's reject port"
+        },
+        "log": {
+          "label": "Log Message",
+          "summary": "Emit an info log line, then pass rows through unchanged. Use {rows} in the message for the upstream row count. Lines are written to the run log under the workspace logs/ folder (NDJSON) so Splunk / Dynatrace can ingest them."
+        },
+        "warn": {
+          "label": "Warn",
+          "summary": "Emit a warning log line (does not fail the run), then pass rows through. Same {rows} templating and workspace log output as Log Message."
+        },
+        "die": {
+          "label": "Die / Fail",
+          "summary": "Stop the pipeline with an error message. Condition controls when it fires: always, only when the input has rows (guard a reject branch), or only when the input is empty (guard missing data)."
+        }
+      },
+      "qa": {
+        "baseline": {
+          "label": "Run Baseline",
+          "summary": "Compare this run against what previous runs looked like. Every row can satisfy the schema and every row-level rule while the dataset is nothing like what normally arrives - 842,114 rows where five million usually come, a null rate that went from 4 percent to 71, a country partition that vanished - and that publishes successfully, which is more dangerous than a crash. Profiles row count, and per column the null count, null rate, distinct count, min, max and mean; compares against the MEDIAN of the last N accepted profiles so one odd day does not move the baseline. Rules take percentage or absolute limits in either direction. groupBy with requireExistingGroups catches a partition disappearing even when the total stays in range. Gate fails the run; report only emits the findings. Deterministic - rolling statistics and explicit thresholds, no model. The new profile is accepted only if the whole run succeeds, so a run that failed downstream never leaves today numbers as the new normal."
+        },
+        "schemavalidate": {
+          "label": "Schema Validate",
+          "summary": "Reject rows where any expected column is null"
+        },
+        "regex": {
+          "label": "Regex Match",
+          "summary": "Pass rows matching a pattern; rest to reject"
+        },
+        "range": {
+          "label": "Range Check",
+          "summary": "Pass in-range rows; rest to reject"
+        },
+        "notnull": {
+          "label": "Not-Null Check",
+          "summary": "Pass rows with no nulls; rest to reject"
+        },
+        "unique": {
+          "label": "Uniqueness Check",
+          "summary": "Pass first per key; duplicates to reject"
+        },
+        "outlier": {
+          "label": "Outlier Detection",
+          "summary": "Pass in-distribution rows; route statistical outliers (IQR or z-score over the chosen numeric column) to the reject port. NULLs and zero-spread data always pass."
+        },
+        "profile": {
+          "label": "Column Profile",
+          "summary": "Per-column stats: count, nulls, distinct, min/max, quartiles",
+          "adv": {
+            "label": "Column Profile (Advanced)",
+            "summary": "Rich single-column profile: count, null_count, null_pct, approx distinct, min/max, the fraction of values matching common patterns (email / integer / decimal / date), and the top-N most frequent values with counts. Long-form output: one row per metric (metric, value, count, pct)."
+          }
+        },
+        "describe": {
+          "label": "Describe",
+          "summary": "Column names and types of the input"
+        },
+        "histogram": {
+          "label": "Histogram",
+          "summary": "Value frequencies for a column"
+        },
+        "standardize": {
+          "label": "Standardize",
+          "summary": "Trim, case-normalize, and collapse whitespace"
+        },
+        "mask": {
+          "label": "Mask / Anonymize",
+          "summary": "Irreversibly mask a column in place for governance/compliance: deterministic salted-hash pseudonym (joinable across datasets), partial mask (show last N), null-out, or a constant. Pure in-engine, no data leaves your machine."
+        },
+        "dedupe": {
+          "label": "Fuzzy Deduplicate",
+          "summary": "Drop near-duplicate rows by string similarity"
+        },
+        "match": {
+          "label": "Record Match",
+          "summary": "Find matching record pairs by similarity, with a score"
+        },
+        "survivor": {
+          "label": "Survivorship (Golden Record)",
+          "summary": "Collapse duplicate records sharing a key into one golden record, picking each surviving field by rule: most-frequent value, most-recent / oldest (by a date column), or max / min. Applies to every non-key column at once."
+        },
+        "matchgroup": {
+          "label": "Match Grouping (Cluster IDs)",
+          "summary": "Turn a list of matched record pairs into one stable cluster id per record. Walks the transitive closure of the matches (a~b and b~c put a, b, c in one cluster) and assigns each id the cluster representative (the smallest reachable id). Pairs with Record Match. Output: id, cluster_id."
+        },
+        "assert": {
+          "label": "Assert",
+          "summary": "A condition the rows must meet, checked in the run. With an aggregate it is one statement about all the rows (count(*) > 0, sum(amount) = 1200); without one, every row has to meet it (amount >= 0). The rows pass through unchanged. A failure stops the run, or is recorded and the run carries on, and Run Events can collect every check for a sink."
+        },
+        "expect": {
+          "label": "Expectations",
+          "summary": "Run a reusable suite of data-quality expectations (not-null, unique, in-set, in-range, regex, non-negative) and emit a scorecard: one row per rule with total, failed, pass_rate, and passed. The native, no-Python answer to declarative data contracts."
+        },
+        "contract": {
+          "label": "Data Contract",
+          "summary": "Enforce a data contract: the same rule suite as Expectations (not-null, unique, in-set, in-range, regex, non-negative), but as a GATE. Passes every row through unchanged when all rules hold, and fails the run with a clear error naming the violated rule(s) when any rule breaks. Drop it before a sink or scheduled load to block bad data in CI."
+        },
+        "freshness": {
+          "label": "Freshness Check (SLA Gate)",
+          "summary": "Assert the data is recent enough: computes data age = now - max(timestamp column) and checks it against a maxAge (in minutes / hours / days). Gate mode passes every row through unchanged when the freshest row is within the SLA and fails the run with a clear message when it is not. Report mode emits a one-row scorecard (max_timestamp, age, threshold, is_fresh) for dashboards or CI."
+        },
+        "sample": {
+          "adv": {
+            "label": "Sample (Reproducible %)",
+            "summary": "Take a percentage sample of rows. Reservoir (even per-row probability) or Bernoulli (independent per row); set a seed to make the draw reproducible so the same rows are picked every run. All columns are preserved."
+          }
+        },
+        "refintegrity": {
+          "label": "Referential Integrity",
+          "summary": "Check a foreign key against a reference input (connect it to the lookup port): rows whose key exists in the reference pass through, orphan rows (key missing) route to the reject port. Pure semi-join / anti-join, no row fan-out on duplicate reference keys."
+        },
+        "block": {
+          "label": "Candidate Pairs (Blocking)",
+          "summary": "Cut an entity-resolution job down to the pairs worth comparing. Every fuzzy match compares pairs, and comparing all of them grows with the product of the row counts, so blocking proposes only records that already agree on something cheap and discriminating (same postcode, same surname). One input dedupes within a table; wire the lookup port to link two. Rules are named and can overlap - a pair caught by several is still emitted once. Output: id_a, id_b, blocking_rule, and a_<col>/b_<col> for carried columns, which is exactly what Match Grouping reads by default."
+        },
+        "link": {
+          "label": "Record Linkage",
+          "summary": "Fuzzy-link records across TWO inputs: the main input against a reference on the lookup port. Cross-compares the chosen key columns by string similarity (Jaro-Winkler or Levenshtein) and emits every candidate pair at or above the threshold as left_key, right_key, score. Unlike Record Match (self-join), this links two separate datasets."
+        },
+        "reconcile": {
+          "label": "Reconcile (Source vs Target)",
+          "summary": "Two-source reconciliation report for migrations and CDC QA. Main input is the source; connect the target to the lookup port. Joins on your key column(s) and emits one row per metric: source_rows, target_rows, rows_only_in_source, rows_only_in_target, keys_matched, plus per measure a source_sum / target_sum / difference."
+        },
+        "classify": {
+          "label": "Classify / PII Detect",
+          "summary": "Heuristically classify each column by semantic / PII type - pure regex + statistics, no model. Measures the fraction of values matching known shapes (email, SSN, credit card, IPv4, UUID, URL, phone, date) and tags the best match above a threshold. Emits a report (column, detected_type, match_rate, sample_count, is_pii); pair it with Mask / Anonymize."
+        },
+        "addressclean": {
+          "label": "Address Cleanse"
+        },
+        "geomvalidate": {
+          "label": "Validate Geometry",
+          "summary": "Flag invalid geometries with ST_IsValid: add an is_valid column (keep all), or keep only valid / only invalid features."
+        },
+        "geomrepair": {
+          "label": "Repair Geometry",
+          "summary": "Repair invalid geometries in place with ST_MakeValid: fix all geometries, or only the invalid ones (valid features pass through untouched)."
+        },
+        "geomempty": {
+          "label": "Check Empty Geometry",
+          "summary": "Flag empty geometries with ST_IsEmpty: add an is_empty column (keep all), or keep only empty / only non-empty features."
+        }
+      },
+      "code": {
+        "sql": {
+          "label": "Inline SQL",
+          "summary": "Run a SELECT; upstream is `input`"
+        },
+        "sqltemplate": {
+          "label": "SQL Template",
+          "summary": "Parameterized SQL with ${context.var}"
+        },
+        "python": {
+          "label": "Python UDF",
+          "summary": "Transform via a real Python 3 interpreter (full language + installed packages). Define `process(row)` to work a row at a time (a dict in, a dict or None out, JSON both ways), or `transform(table)` to be handed the WHOLE table at once as a pyarrow Table - use that for polars/pandas/PyArrow work, OCR, entity resolution or ML, where a row at a time is the wrong shape. Or `transform_batches(batch)` to be streamed a RecordBatch at a time (65,536 rows), which never holds the whole table in memory - use that when the data is larger than RAM. transform and transform_batches also keep types: through the row path a timestamp arrives as a string. Both need pyarrow in the interpreter; process(row) needs nothing beyond Python. The script can also read INPUT_PATH, the Parquet file the rows arrive in, to scan it with polars, DuckDB or a pyarrow Dataset directly. Needs Python 3 on PATH or DUCKLE_PYTHON_BIN. Code in the `code` prop."
+        },
+        "rust": {
+          "label": "Rust UDF"
+        },
+        "javascript": {
+          "label": "JavaScript UDF",
+          "summary": "Per-row JS transform via the pure-Rust boa interpreter (sandboxed - no fetch / fs / DOM). Define a `transform(row)` function; the engine calls it per row with the row as a JS object and uses the returned object as the output row. Helpers declared at the top of the script are shared across rows within the stage. Script in the `script` prop."
+        },
+        "shell": {
+          "label": "Shell Command",
+          "summary": "Run an arbitrary shell command and emit one row with {stdout, stderr, exit_code, duration_ms}. Defaults to cmd.exe on Windows, /bin/sh on Unix. Optional timeout + workingDir. Cancellation kills the child process."
+        },
+        "wasm": {
+          "label": "WebAssembly UDF",
+          "summary": "Per-row WASM transform via the pure-Rust wasmi interpreter (sandboxed - no fs / net / env access). Supply the module as `wasmB64` (base64) or `path` to a .wasm file. Module must export `memory` and a function `transform(i32, i32) -> i64` packing (out_ptr << 32) | out_len. Defaults: inputColumn=text, outputColumn=result, function=transform."
+        }
+      }
     }
   },
   "chat": {
@@ -251,6 +2039,505 @@
       "operate": "Operate",
       "govern": "Govern"
     },
-    "groupCount": "{{ready}} of {{total}} ready"
+    "groupCount": "{{ready}} of {{total}} ready",
+    "needsPipeline": "Open a pipeline first",
+    "groupBlurb": {
+      "build": "Design a pipeline, import an existing job, or have AI draft one",
+      "operate": "Run it, schedule it, ship it to a server, and keep the credentials",
+      "govern": "Prove where the data came from and who is allowed to touch it"
+    },
+    "modules": {
+      "designer": {
+        "name": "Pipeline Designer",
+        "blurb": "Draw a pipeline on the canvas and run it"
+      },
+      "import": {
+        "name": "Import a Job",
+        "blurb": "Translate a Talend .item job into a Duckle pipeline"
+      },
+      "duckie": {
+        "name": "Duckie AI",
+        "blurb": "Describe a pipeline in plain English and check what it builds",
+        "note": "First use downloads a model, or point it at your own AI endpoint"
+      },
+      "mcp": {
+        "name": "AI Agents",
+        "blurb": "Let Claude or Cursor build and run your pipelines"
+      },
+      "runs": {
+        "name": "Runs",
+        "blurb": "What ran, how long it took, and what failed",
+        "note": "History is per pipeline; the web console lists them all"
+      },
+      "schedules": {
+        "name": "Schedules",
+        "blurb": "Run a pipeline on a clock, an interval, or a file landing"
+      },
+      "plans": {
+        "name": "Plans",
+        "blurb": "Run several pipelines in the order they have to run"
+      },
+      "build": {
+        "name": "Build and Deploy",
+        "blurb": "Package a pipeline into one file that runs on a server"
+      },
+      "alerting": {
+        "name": "Alerting",
+        "blurb": "Tell a human when an overnight run fails"
+      },
+      "lineage": {
+        "name": "Lineage",
+        "blurb": "Trace any output column back to the columns it came from"
+      },
+      "trust": {
+        "name": "Trust Report",
+        "blurb": "A scored, itemised health check of the open pipeline"
+      },
+      "dq": {
+        "name": "Data Quality",
+        "blurb": "Validate, profile, cleanse and mask data as it moves",
+        "note": "These are canvas components, not a separate screen"
+      },
+      "catalog": {
+        "name": "Data Catalog",
+        "blurb": "A searchable inventory of every dataset, with owners and tags"
+      },
+      "glossary": {
+        "name": "Business Glossary",
+        "blurb": "Agreed definitions of business terms, linked down to columns"
+      },
+      "mdm": {
+        "name": "Master Data",
+        "blurb": "One golden record per customer, product or supplier",
+        "note": "Matching and survivorship components already run on the canvas"
+      },
+      "stewardship": {
+        "name": "Stewardship",
+        "blurb": "A queue where the business fixes the records that failed"
+      },
+      "impact": {
+        "name": "Impact Analysis",
+        "blurb": "Before you change a column, see everything that breaks",
+        "note": "Lineage already shows impact inside a single pipeline"
+      },
+      "connections": {
+        "name": "Connections",
+        "blurb": "Save credentials once and reuse them across pipelines"
+      },
+      "git": {
+        "name": "Version Control",
+        "blurb": "Commit, push and pull your workspace"
+      },
+      "settings": {
+        "name": "Settings",
+        "blurb": "Engine, AI, proxy, memory and appearance"
+      },
+      "audit": {
+        "name": "Audit Log",
+        "blurb": "A tamper-evident record of who changed and ran what"
+      },
+      "rbac": {
+        "name": "Users and Roles",
+        "blurb": "Who may design, who may run, who may only look"
+      },
+      "webconsole": {
+        "name": "Web Console",
+        "blurb": "Run and schedule from a browser, on a server",
+        "note": "Needs a build with the runner bundled"
+      }
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "needWorkspace": "Open a workspace first to save workspace settings.",
+    "appearance": "Appearance",
+    "fontSize": "Font size",
+    "fontSizeHelp": "Scales the interface text. Affects every view. ({{min}}-{{max}}px)",
+    "decreaseFont": "Decrease font size",
+    "increaseFont": "Increase font size",
+    "reset": "Reset",
+    "proxy": "HTTP / HTTPS proxy",
+    "proxyHelp": "Routes REST and cloud-API connectors and the in-app updater through a proxy, so Duckle works behind a corporate proxy without setting a system environment variable. Leave empty for a direct connection.",
+    "memory": "Memory limit",
+    "memoryHelp": "Caps total RAM for every run in this workspace (sets DuckDB's memory_limit for both batched and per-stage execution). Leave empty for the engine default (about 80% of system RAM).",
+    "memoryPlaceholder": "e.g. 4096 (MB)",
+    "power": "Power mode",
+    "powerHelp": "Throughput settings for this workspace. Independent pipelines scale well across cores, so running several at once is the lever that pays; splitting a single pipeline across processes was measured slower and is deliberately not offered.",
+    "pipelinesAtOnce": "Pipelines at once",
+    "pipelinesAtOncePlaceholder": "empty = default  (this machine has {{n}} cores)",
+    "pipelinesAtOnceHelp": "Caps how many scheduled pipelines execute together. Each one gets its own memory limit and its own DuckDB process, so N at once needs roughly N times the memory above. Raise it only with the RAM to match.",
+    "spillFolder": "Spill folder",
+    "spillPlaceholder": "empty = beside the run's own database",
+    "spillHelp": "Where DuckDB writes when a query outgrows memory. Point it at a bigger or faster disk. Every run gets a private subfolder, so concurrent runs cannot collide here.",
+    "gpu": "GPU acceleration (NVIDIA Sirius)",
+    "gpuAuto": "Auto: use the GPU wherever Sirius loads",
+    "gpuOn": "On: a run that cannot use the GPU fails",
+    "gpuOff": "Off",
+    "gpuHelp": "Runs queries on an NVIDIA GPU through DuckDB's Sirius extension. It needs Linux (x86-64 or arm64) with a Turing or newer GPU and a driver for CUDA 12.8 or newer; on Windows and macOS runs use the CPU. The first use downloads Sirius's GPU backend once (about 0.7 GB, or 1.2 GB for a CUDA 12 driver). Loading it adds about a second to each DuckDB process a run starts, and a query Sirius cannot run on the GPU runs on the CPU.",
+    "gpuChecking": "Checking the GPU...",
+    "gpuReady": "Ready: Sirius {{backend}} on CUDA {{cuda}}.{{reason}}",
+    "gpuReadyBut": " But {{reason}}",
+    "gpuOffStatus": "Off: runs use the CPU.",
+    "gpuNotInUse": "Not in use: {{reason}}",
+    "gpuNoReason": "no reason given",
+    "gpuCheckAgain": "Check again",
+    "unsigned": "Unsigned extensions",
+    "unsignedHelp": "Allow loading unsigned or community DuckDB extensions (for example a custom quack build). When on, the engine starts DuckDB with -unsigned. Leave off unless you trust the extension: it turns off signature verification for every run in this workspace.",
+    "allowUnsigned": "Allow unsigned extensions",
+    "contextFile": "Global context file",
+    "contextFileHelp": "Auto-load context variables from a key/value file before every run, so ${KEY} resolves everywhere without wiring a node. Supports .env / .properties (KEY=VALUE), .csv (key,value) and .json. A relative path is resolved against the workspace root.",
+    "contextFilePlaceholder": "config/context.env  (or an absolute path)",
+    "ai": "AI assistant endpoint",
+    "aiHelp": "Point Duckie at an external OpenAI-compatible API (OpenAI, Ollama, LM Studio, vLLM, ...) instead of the bundled local model. Leave the base URL empty to use the local Qwen model.",
+    "aiBasePlaceholder": "Base URL, e.g. https://api.openai.com",
+    "aiModelPlaceholder": "Model, e.g. gpt-4o-mini",
+    "aiNoModels": "That endpoint listed no models.",
+    "aiFetching": "Fetching...",
+    "aiFetchModels": "Fetch models",
+    "aiPickModel": "{{n}} model(s) - pick one",
+    "aiNonChatHelp": "{{skipped}} of {{total}} listed models are not chat models and are left out: embedding, image, transcription and evaluation models cannot answer the assistant. Jev is one of them - it returns typed decisions rather than text, and it is available on the Classify node instead.",
+    "aiKeyPlaceholder": "API key (sent as a Bearer token)",
+    "toolbar": "Toolbar",
+    "showDives": "Show the Dives button (live data views & dashboards) in the toolbar",
+    "showMinimap": "Show the minimap in the corner of the canvas",
+    "mapTiles": "Map tiles",
+    "mapTilesHelp": "Off by default: a map of a GEOMETRY column draws its shapes on a plain background and reaches no server. Give an XYZ tile URL to draw longitude/latitude shapes over a basemap, for example https://tile.openstreetmap.org/{z}/{x}/{y}.png. The tiles come from that server, which then sees the area you look at, so use one whose terms allow it. Applies to the next map you open.",
+    "mapTilesInvalid": "Not used: a tile URL starts with http:// or https:// and names {z}, {x} and {y}.",
+    "mapAttributionPlaceholder": "Credit shown on the map, e.g. © OpenStreetMap contributors",
+    "security": "Security and privacy",
+    "securityHelp": "Where this workspace keeps credentials, and what is protected. The same facts are in the architecture guide, with citations.",
+    "secConnectionSecrets": "Connection secrets",
+    "secAesPerValue": "AES-256-GCM, per value",
+    "secServerApiKeys": "Server API keys",
+    "secAes": "AES-256-GCM",
+    "secCachedGitToken": "Cached Git token",
+    "secDecryptKey": "The key that decrypts them",
+    "secDecryptKeyValue": "plain file in .duckle/keys, beside what it protects",
+    "secContextVars": "Context variables, even \"secret\" ones",
+    "secPlainOnDisk": "plain text on disk",
+    "secAiAndProxy": "AI key and proxy URL",
+    "secPlainSettings": "plain text in .duckle/settings.json",
+    "secPipelineValues": "Values typed into a pipeline field",
+    "secPlainEnvHint": "plain text; use ${ENV:NAME}",
+    "securityNote": "Encryption here defends a stray file, a backup or a commit. It does not defend a copied workspace folder, because the key travels with it. Everything above is excluded from git automatically.",
+    "noTelemetry": "No telemetry.",
+    "noTelemetryHelp": "No analytics, usage reporting or crash reporting of any kind. One automatic outbound call exists: a version check against a public GitHub URL that sends nothing about you or your work.",
+    "thisWorkspace": "This workspace: {{path}}",
+    "readArchitecture": "Read the architecture guide",
+    "firstRun": "First run",
+    "firstRunHelp": "Everything you were shown the first time you opened Duckle, available again whenever you want it.",
+    "replayTour": "Replay guided tour",
+    "setupAgainHelp": "The setup question asks whether you are working on your own machine or with a team on a server. Resetting it asks again; it changes nothing on its own, and any server you already connected to stays connected.",
+    "runSetupAgain": "Run setup again",
+    "saved": "Saved"
+  },
+  "git": {
+    "title": "Git",
+    "ariaLabel": "Git",
+    "refresh": "Refresh",
+    "closeEsc": "Close (Esc)",
+    "pickWorkspace": "Pick a workspace first.",
+    "readingRepo": "Reading repo...",
+    "notARepo": "Workspace isn't a Git repo",
+    "notARepoBody": "Initialize a fresh repo here, or close this and clone an existing repo into a workspace folder from your terminal.",
+    "initializeRepo": "Initialize repo",
+    "changed": "changed",
+    "ahead": "ahead",
+    "behind": "behind",
+    "remote": "Remote",
+    "change": "Change",
+    "set": "Set",
+    "changes": "Changes ({{count}})",
+    "workingTree": "Working tree",
+    "clean": "Clean. Nothing to commit.",
+    "commit": "Commit",
+    "messagePlaceholder": "Message...",
+    "stageAllCommit": "Stage all + commit",
+    "sync": "Sync",
+    "pull": "Pull",
+    "push": "Push",
+    "pushWithCount": "Push ({{count}})",
+    "branches": "Branches",
+    "current": "current",
+    "newBranchPlaceholder": "new-branch-name",
+    "create": "Create",
+    "authPat": "Auth (Personal Access Token)",
+    "patSaved": "A PAT is saved for this workspace.",
+    "noPat": "No PAT saved. Push tries your system credential helper first; if it fails we ask for a token.",
+    "patPlaceholder": "ghp_... or glpat-...",
+    "removePat": "Remove saved PAT",
+    "createPat": "Create one",
+    "authRequired": "Authentication required. Save a Personal Access Token below.",
+    "initialized": "Initialized empty Git repo",
+    "committed": "Committed",
+    "pushed": "Pushed",
+    "pulled": "Pulled",
+    "remoteSet": "Remote URL set",
+    "createdBranch": "Created branch {{name}}",
+    "switchedTo": "Switched to {{name}}",
+    "patSavedInfo": "PAT saved",
+    "patRemoved": "PAT removed"
+  },
+  "validation": {
+    "aliasCollidesWithId": "{{label}}: SQL name '{{alias}}' is already another node's id. Pick a different name.",
+    "duplicateAlias": "{{label}}: SQL name '{{alias}}' is already used by another node. Each must be unique.",
+    "unknownComponent": "Unknown component '{{id}}'.",
+    "requiredField": "{{label}}: '{{field}}' is required.",
+    "missingInput": "{{label}} has no upstream connection.",
+    "sqlReadsInput": "{{label}}: the SQL reads 'input', but nothing is connected to this node.",
+    "rawPureNoInput": "{{label}}: Raw / Pure SQL mode does not define 'input' - reference the upstream node by its id, e.g. SELECT * FROM \"node_id\".",
+    "pureSqlNoOutput": "{{label}}: Pure SQL mode creates no output relation, but a node reads from this one. Create it in the SQL (CREATE OR REPLACE TABLE \"{{id}}\" AS ...) or turn Pure SQL off.",
+    "emptyPredicate": "{{label}}: predicate is empty - every row will pass.",
+    "sinkWithoutPath": "{{label}}: output path is required.",
+    "danglingEdge": "Edge {{id}} references a missing node.",
+    "cycle": "Pipeline contains a cycle: its data or trigger links lead back to a node they start from.",
+    "duplicateContextKey": "Variable \"{{key}}\" is defined by {{count}} contexts ({{contexts}}); a bare {{bare}} resolves to only one. Use {{examples}} to pick a specific context."
+  },
+  "pipeline": {
+    "title": "New pipeline",
+    "name": "Pipeline name",
+    "namePlaceholder": "e.g. customer_360",
+    "savedAs": "Will be saved as {{name}}",
+    "folder": "Folder",
+    "template": "Template",
+    "fromSql": "SELECT to convert",
+    "fromSqlNeedsDesktop": "From SQL needs the desktop app or the web editor.",
+    "converting": "Converting...",
+    "templates": {
+      "empty": {
+        "label": "Empty",
+        "description": "Blank canvas. Drag components from the palette to start."
+      },
+      "sample-csv-to-parquet": {
+        "label": "Sample · CSV → Filter → Parquet",
+        "description": "Pre-wired three-node pipeline to learn the editor."
+      },
+      "sample-join-groupby": {
+        "label": "Sample · Join + Group By",
+        "description": "Join two CSVs and aggregate - uses xf.groupby (not xf.aggregate)."
+      },
+      "from-sql": {
+        "label": "From SQL",
+        "description": "Paste a SELECT: one step per CTE, and a source for each table it reads."
+      }
+    }
+  },
+  "confirm": {
+    "deleteTitle": "Delete {{type}}",
+    "delete": "Delete",
+    "types": {
+      "project": "project",
+      "folder": "folder",
+      "pipeline": "pipeline",
+      "connection": "connection",
+      "context": "context",
+      "routine": "routine",
+      "doc": "document",
+      "dive": "dive",
+      "dashboard": "dashboard"
+    },
+    "deleteMessage": "Delete {{type}} \"{{name}}\"{{nested}}?{{used}}\n\nIt goes to the recycle bin, where you can restore it.",
+    "nestedOne": " and its 1 nested item",
+    "nestedMany": " and its {{n}} nested items",
+    "usedOne": "\n\nUsed by 1 pipeline: {{names}}. It will fail until it points at another connection.",
+    "usedMany": "\n\nUsed by {{count}} pipelines: {{names}}. They will fail until they point at another connection.",
+    "andMore": " and {{n}} more"
+  },
+  "tour": {
+    "ariaLabel": "Duckle guided tour",
+    "stepOf": "Step {{current}} of {{total}}",
+    "lastOne": "Last one",
+    "toGo": "{{n}} to go",
+    "skip": "Skip tour",
+    "back": "Back",
+    "next": "Next",
+    "getStarted": "Get started",
+    "chapters": {
+      "operate": "Operate",
+      "govern": "Govern",
+      "build": "Build",
+      "finish": "Finish"
+    },
+    "steps": {
+      "welcome": {
+        "title": "Welcome to Duckle",
+        "body": "A studio for building data pipelines on DuckDB. Draw one here and run it on this machine, or deploy the same file to a server you own. No JVM, and nothing is sent anywhere you did not choose. This walks through everything Duckle does, once. You can replay it any time from Settings."
+      },
+      "palette": {
+        "title": "Components and your project",
+        "body": "This panel has two tabs. Components holds 380+ building blocks: databases, files, cloud and object stores, vector databases, data quality, AI, and code blocks in Python, JavaScript and SQL. Categories start collapsed, so use the search box. Project browses your pipelines, saved connections, contexts and the bundled examples."
+      },
+      "canvas": {
+        "title": "The canvas",
+        "body": "Drag a block on, or just start typing on the canvas to add one by name. Wire them by dragging from one node output to the next node input: source, then transform, then sink. Right-click a node for Run to here. Right-click a pipeline in the Project tab for Schedule, Backfill and Build."
+      },
+      "properties": {
+        "title": "Properties",
+        "body": "Select a node to configure it here: the connection, the query, its columns, and the write mode (overwrite, append or upsert). Use ${name} placeholders for anything that changes per environment or per run."
+      },
+      "tabs": {
+        "title": "Canvas, Plan, Run, History, Tests",
+        "body": "Five views of the same pipeline. Plan shows the SQL each block compiles to, which is the fastest way to understand what Duckle is actually doing. Run shows the last result with a data preview. History lists every previous run of this pipeline. Tests checks what a node produces from inputs you choose."
+      },
+      "save": {
+        "title": "Save, validate, tidy up",
+        "body": "Save writes the pipeline to your workspace (Ctrl+S works too). Pipelines are plain JSON on disk, so they diff and version-control cleanly. Beside Save are Validate, which checks the graph without running it, auto-layout, and a menu with import and export."
+      },
+      "run": {
+        "title": "Run it",
+        "body": "Runs locally on DuckDB. If the pipeline uses ${...} values nothing has filled in, a dialog asks for them first, so the same pipeline can process one specific month on demand. While a run is going this button becomes Stop."
+      },
+      "live": {
+        "title": "Live preview",
+        "body": "Turn this on and selecting a node, or editing its settings, runs the pipeline up to that node and fills its Preview tab automatically. You see the rows without pressing Run. It stays quiet while the pipeline has errors or a run is already going."
+      },
+      "bottom": {
+        "title": "Problems, Output and Console",
+        "body": "This panel starts collapsed: click it to open. Problems lists validation errors and carries a count badge, Output is the run log, and Console is the raw engine chatter. When a run fails, this is the first place to look."
+      },
+      "duckie": {
+        "title": "Duckie, the built-in assistant",
+        "body": "Describe what you want in plain language and Duckie drafts the pipeline for you, on this machine. Useful for a first draft or for wiring up a connector you have not used before."
+      },
+      "home": {
+        "title": "Home is the index of everything",
+        "body": "Everything Duckle can do is on this one screen, in three groups: Build, Operate and Govern. Open it any time from here. The next few steps are what lives inside it."
+      },
+      "schedule": {
+        "title": "Running things on a schedule",
+        "body": "Under Operate: Runs is the history of what ran and what failed. Schedules runs one pipeline on a clock, an interval, or a file landing. Plans runs several in the order they have to run, in steps, where a failed step stops the ones after it. Build and Deploy packages a pipeline into one file that runs on a server."
+      },
+      "console": {
+        "title": "The management console",
+        "body": "Opens the web console this workspace is served by: every pipeline with its status, run history, schedules, plans, the data catalog, who may sign in, and an audit log. This is what duckle-runner serve hosts on a server you own."
+      },
+      "git": {
+        "title": "Version control",
+        "body": "Commit, push and pull your workspace without leaving Duckle. Because a pipeline is one JSON file, a change reviews like any other code change."
+      },
+      "context": {
+        "title": "Contexts and environments",
+        "body": "A context supplies the values behind those ${...} placeholders, so one pipeline runs against dev, staging or production by switching here rather than by editing it."
+      },
+      "lineage": {
+        "title": "Column lineage",
+        "body": "Trace any output column back through every transform to the source columns it came from. Worth doing before you change a query somebody else depends on."
+      },
+      "trust": {
+        "title": "Trust report",
+        "body": "A 0-100 score where every lost point is a named finding: whether the pipeline compiles, structural risks, and columns that look like personal data with no mask or contract tag. Switch on live schema drift to read each source now and compare it with the schema its node declares. Use it to mark a pipeline review-ready."
+      },
+      "dives": {
+        "title": "Dives",
+        "body": "Explore results in live, auto-charting views and pin them into dashboards, all local-first. A quick way to look at what a pipeline produced without leaving Duckle."
+      },
+      "catalog": {
+        "title": "Catalog and data quality",
+        "body": "Also under Govern in Home: the Data Catalog is everything your workspace reads and writes, who owns it, and what is written but never read. Data Quality blocks live in the Components tab and let you assert, mask, reconcile and quarantine rows as part of the pipeline itself."
+      },
+      "mcp": {
+        "title": "Let an AI agent drive Duckle",
+        "body": "Connect Claude, Cursor or any MCP client to this workspace. The agent can list components, read and write pipelines, run them and read the logs, with the same permissions you have."
+      },
+      "settings": {
+        "title": "Settings, and how to get this back",
+        "body": "Engine, AI, proxy, memory, language and appearance live here. Under First run you can replay this tour, and re-run the setup question about whether you work on your own machine or with a team on a server."
+      },
+      "done": {
+        "title": "That is all of it",
+        "body": "Open one of the bundled examples from the Project tab to see a working pipeline, or draw your own. Everything here is replayable from Settings, and nothing you just saw needs an account or a cloud."
+      }
+    }
+  },
+  "setup": {
+    "back": "Back",
+    "copy": "Copy",
+    "copied": "Copied",
+    "continue": "Continue",
+    "connect": "Connect",
+    "fullGuide": "Full guide",
+    "itIsRunning": "It is running",
+    "claimIt": "Claim it",
+    "startBuilding": "Start building",
+    "saveRunner": "Save the runner",
+    "saveAgain": "Save it again",
+    "threeSteps": "{{runsOn}}. Three steps.",
+    "startCustom": "Start a Duckle server",
+    "startOn": "Start Duckle on {{name}}",
+    "runnerSaved": "{{platform}} runner saved in {{folder}}",
+    "howTitle": "How are you using Duckle?",
+    "howSub": "You can change this later. Nothing here is permanent.",
+    "justMe": "Just me, on this machine",
+    "justMeSub": "Draw pipelines and run them here. No accounts, no server, nothing to set up.",
+    "myTeam": "My team, on a server",
+    "myTeamSub": "Author here and deploy to a server you own, where pipelines run on a schedule.",
+    "whereTitle": "Where will your server run?",
+    "whereSub": "Duckle is one binary, so this only changes the command you run. You own the machine either way.",
+    "bindNote": "It binds to 0.0.0.0 rather than 127.0.0.1 on purpose. A server that only answers on loopback counts as already yours and cannot be claimed from here.",
+    "addressTitle": "Where is your server?",
+    "addressSub": "The address of a machine running duckle-runner serve.",
+    "addressLabel": "Address",
+    "callIt": "Call it",
+    "claimTitle": "Nobody administers this server yet",
+    "claimSub": "Put your name in and it becomes yours. You decide who else gets in, and what they can do.",
+    "yourName": "Your name",
+    "namePlaceholder": "e.g. sourav",
+    "setupCode": "Setup code",
+    "setupCodePlaceholder": "from the server's own output",
+    "setupCodeHelp": "The server printed a setup code when it started. Read it from the terminal it runs in, or from docker logs. Seeing that output is what proves you own the server rather than merely being able to reach it. The code is new every restart and is never stored.",
+    "keySavedHelp": "Its key is saved here, encrypted, and never shown again. That is the whole of what this machine keeps.",
+    "alreadyTitle": "This server is already set up",
+    "alreadySub": "Ask an administrator for a key. In the console that is People, then Create key.",
+    "keyLabel": "Key",
+    "connectedTitle": "Connected to {{name}}",
+    "connectedSub": "Build a pipeline here, then deploy it to {{name}}. Its schedule arrives switched off, so nothing starts running until you say so.",
+    "adminTokenHelp": "This is your administrator sign-in for {{url}}. It is shown once and cannot be recovered, so keep it somewhere safe.",
+    "adminTokenOnce": "once",
+    "encryptedCopyNote": "Duckle already saved its own encrypted copy for deploying, so you only need this one to open the console in a browser.",
+    "providers": {
+      "custom": {
+        "name": "Custom",
+        "blurb": "A machine you run yourself, including this one",
+        "runsOn": "One file, no installer",
+        "steps": {
+          "0": "Save the runner (below). It comes out of this app, so there is nothing to download.",
+          "1": "Paste the command it gives you into a terminal.",
+          "2": "Wait for the line that says NOT SET UP, then come back here."
+        }
+      },
+      "aws": {
+        "name": "AWS",
+        "blurb": "EC2, ECS on Fargate, or EKS",
+        "runsOn": "EC2 is the straightforward one",
+        "steps": {
+          "0": "Launch an EC2 instance with Docker, and open port 8080 to yourself only.",
+          "1": "Run the container, giving it a folder for the workspace.",
+          "2": "Wait for the line that says NOT SET UP."
+        }
+      },
+      "gcp": {
+        "name": "Google Cloud",
+        "blurb": "Compute Engine, Cloud Run, or GKE",
+        "runsOn": "Compute Engine is the straightforward one",
+        "steps": {
+          "0": "Create an instance from the container image.",
+          "1": "Allow yourself through the firewall on port 8080.",
+          "2": "Wait for the line that says NOT SET UP."
+        }
+      },
+      "azure": {
+        "name": "Azure",
+        "blurb": "Virtual Machine, Container Apps, or AKS",
+        "runsOn": "A VM is the straightforward one",
+        "steps": {
+          "0": "Create a Linux VM with Docker, and restrict inbound to yourself.",
+          "1": "Run the container, giving it a folder for the workspace.",
+          "2": "Wait for the line that says NOT SET UP."
+        }
+      }
+    }
+  },
+  "manifest": {
+    "savePathTip": "Tip: ${date}, ${datetime} and ${timestamp} stamp the run time into the path; ${workspace} is the project root."
   }
 }

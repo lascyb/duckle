@@ -31,19 +31,19 @@ For RTL languages, set `dir: 'rtl'` in the languages.ts row. The bootstrap in `i
 
 ## Translation scope, today
 
-Only the highest-traffic surfaces are wrapped with `useTranslation()` so far:
-- Topbar (workspace button, context selector, Git / Duckie / theme toggles)
-- Chat panel (Duckie AI assistant)
-- Palette top-level group labels (Sources, Transforms, Sinks, Control Flow, Data Quality, Custom Code)
-- Common dialog buttons (Save, Cancel, Close, Delete, OK)
+These surfaces are wrapped with `useTranslation()` (or `i18n.t()` for non-React code):
+- Topbar, chat, editor chrome, properties tabs, status/bottom bars
+- Palette categories, subgroups, Preview/Planned badges, and every component name and summary
+- Home launcher groups and tiles
+- Settings, Git panel, guided tour, first-run setup wizard
+- Validation messages, new-pipeline dialog, and delete confirmation
 
-Deferred to follow-ups:
-- Palette subgroup labels and component summaries
-- GitPanel internals
-- Properties panel tab labels
-- Every modal (EdgeEditor, VisualMapper, ConnectionEditor, ContextEditor, etc.)
-- Status bar messages
-- Validation errors
+Property-panel field labels look up `manifest.<componentId>.fields.<key>.label`, then `manifest.common.<key>.label`, then the English source string. Add keys incrementally; nothing breaks while a field is still untranslated.
+
+Still hardcoded English (follow-ups):
+- Many remaining modals (schedule, lineage, catalog, connection/context editors, visual mapper, etc.)
+- Manifest field labels and help text for most components (the lookup is in place)
+- Some canvas and run-view chrome
 
 When you wrap a new surface:
 1. Add the English string to `en.json` under the relevant namespace (`common`, `topbar`, `chat`, `palette`, or add a new one).

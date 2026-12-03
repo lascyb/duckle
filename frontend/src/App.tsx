@@ -2380,17 +2380,25 @@ export default function App() {
         };
         addKids(item.id);
         const n = ids.size - 1;
-        const nested = n > 0 ? ` and its ${n} nested item${n === 1 ? '' : 's'}` : '';
+        const nested =
+            n > 0
+                ? n === 1
+                    ? t('confirm.nestedOne')
+                    : t('confirm.nestedMany', { n })
+                : '';
         // A connection pipelines still read through: say which, before they stop running.
         const users = pipelinesUsingConnections(ids, repo, pipelineData);
-        const shown = users.slice(0, 5).join(', ') + (users.length > 5 ? ` and ${users.length - 5} more` : '');
+        const shown =
+            users.slice(0, 5).join(', ') +
+            (users.length > 5 ? t('confirm.andMore', { n: users.length - 5 }) : '');
         const used =
             users.length === 0
                 ? ''
                 : users.length === 1
-                  ? `\n\nUsed by 1 pipeline: ${shown}. It will fail until it points at another connection.`
-                  : `\n\nUsed by ${users.length} pipelines: ${shown}. They will fail until they point at another connection.`;
-        return `Delete ${item.type} "${item.name}"${nested}?${used}\n\nIt goes to the recycle bin, where you can restore it.`;
+                  ? t('confirm.usedOne', { names: shown })
+                  : t('confirm.usedMany', { count: users.length, names: shown });
+        const typeLabel = t(`confirm.types.${item.type}`, item.type);
+        return t('confirm.deleteMessage', { type: typeLabel, name: item.name, nested, used });
     };
 
     // What a Sub-flow node shows as its ports: the pipeline it runs, looked up by id.
@@ -3118,9 +3126,15 @@ export default function App() {
 
             <ConfirmModal
                 open={pendingDelete !== null}
-                title={pendingDelete ? `Delete ${pendingDelete.type}` : 'Delete'}
+                title={
+                    pendingDelete
+                        ? t('confirm.deleteTitle', {
+                              type: t(`confirm.types.${pendingDelete.type}`, pendingDelete.type),
+                          })
+                        : t('common.delete')
+                }
                 message={pendingDelete ? describeDelete(pendingDelete) : ''}
-                confirmLabel="Delete"
+                confirmLabel={t('common.delete')}
                 onCancel={() => setPendingDelete(null)}
                 onConfirm={() => {
                     if (pendingDelete) handleDeleteRepoItem(pendingDelete.id);

@@ -46,6 +46,7 @@ const CAT_LABEL_KEY: Record<string, string> = {
     control: 'palette.controlFlow',
     quality: 'palette.dataQuality',
     code: 'palette.customCode',
+    saas: 'palette.saasConnectors',
 };
 
 // Map subgroup English labels to i18n keys under "palette.groups.*".
@@ -94,6 +95,10 @@ const GROUP_LABEL_KEY: Record<string, string> = {
     'Dev Tools': 'palette.groups.devTools',
     'Marketing': 'palette.groups.marketing',
     'Communication': 'palette.groups.communication',
+    'SaaS Connectors': 'palette.groups.saasConnectors',
+    'Logging & Alerts': 'palette.groups.loggingAlerts',
+    'Geometry': 'palette.groups.geometry',
+    'dbt': 'palette.groups.dbt',
 };
 
 export default function Palette() {
@@ -114,16 +119,23 @@ export default function Palette() {
             groups: cat.groups
                 .map(g => ({
                     ...g,
-                    components: g.components.filter(
-                        c =>
+                    components: g.components.filter(c => {
+                        const label = t(`palette.components.${c.id}.label`, { defaultValue: c.label });
+                        const summary = c.summary
+                            ? t(`palette.components.${c.id}.summary`, { defaultValue: c.summary })
+                            : '';
+                        return (
+                            label.toLowerCase().includes(q) ||
                             c.label.toLowerCase().includes(q) ||
                             c.id.toLowerCase().includes(q) ||
-                            (c.summary?.toLowerCase().includes(q) ?? false),
-                    ),
+                            summary.toLowerCase().includes(q) ||
+                            (c.summary?.toLowerCase().includes(q) ?? false)
+                        );
+                    }),
                 }))
                 .filter(g => g.components.length > 0),
         })).filter(cat => cat.groups.length > 0);
-    }, [q]);
+    }, [q, categories, t]);
 
     const toggle = (id: string) => {
         setExpanded(s => {
@@ -233,17 +245,24 @@ export default function Palette() {
                                                             : c.availability === 'preview'
                                                               ? ' is-preview'
                                                               : ' is-available';
+                                                    const label = t(`palette.components.${c.id}.label`, { defaultValue: c.label });
+                                                    const summary = c.summary
+                                                        ? t(`palette.components.${c.id}.summary`, { defaultValue: c.summary })
+                                                        : label;
+                                                    const hint = c.alternateHint
+                                                        ? t(`palette.components.${c.id}.hint`, { defaultValue: c.alternateHint })
+                                                        : undefined;
                                                     const badgeLabel =
                                                         c.availability === 'preview'
-                                                            ? 'Preview'
+                                                            ? t('palette.badgePreview')
                                                             : c.availability === 'planned'
-                                                              ? 'Planned'
+                                                              ? t('palette.badgePlanned')
                                                               : null;
                                                     const titleParts = [
-                                                        c.summary ?? c.label,
-                                                        c.alternateHint,
+                                                        summary,
+                                                        hint,
                                                         badgeLabel
-                                                            ? `(${badgeLabel} - not executable on DuckDB engine yet)`
+                                                            ? t('palette.badgeNotExecutable', { badge: badgeLabel })
                                                             : null,
                                                     ].filter(Boolean);
                                                     return (
@@ -267,7 +286,7 @@ export default function Palette() {
                                                             className="palette-component-icon"
                                                         />
                                                         <span className="palette-component-label">
-                                                            {c.label}
+                                                            {label}
                                                         </span>
                                                         {badgeLabel ? (
                                                             <span

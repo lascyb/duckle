@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
@@ -21,12 +22,15 @@ export default function ConfirmModal({
     open,
     title,
     message,
-    confirmLabel = 'Delete',
-    cancelLabel = 'Cancel',
+    confirmLabel,
+    cancelLabel,
     danger = true,
     onCancel,
     onConfirm,
 }: Props) {
+    const { t } = useTranslation();
+    const confirmText = confirmLabel ?? t('common.delete');
+    const cancelText = cancelLabel ?? t('common.cancel');
     const cancelRef = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
@@ -60,7 +64,7 @@ export default function ConfirmModal({
                         type="button"
                         className="modal-close"
                         onClick={onCancel}
-                        aria-label="Close"
+                        aria-label={t('common.close')}
                     >
                         <X size={16} />
                     </button>
@@ -75,14 +79,14 @@ export default function ConfirmModal({
                         className="btn btn-secondary"
                         onClick={onCancel}
                     >
-                        {cancelLabel}
+                        {cancelText}
                     </button>
                     <button
                         type="button"
                         className={'btn btn-primary' + (danger ? ' is-danger' : '')}
                         onClick={onConfirm}
                     >
-                        {confirmLabel}
+                        {confirmText}
                     </button>
                 </div>
             </div>

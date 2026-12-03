@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
 import {
     Check,
@@ -123,6 +124,7 @@ const PROVIDERS: Record<
 };
 
 export default function SetupWizard({ workspacePath, onDone }: Props) {
+    const { t } = useTranslation();
     const [step, setStep] = useState<Step>('choose');
     const [url, setUrl] = useState('');
     const [name, setName] = useState('production');
@@ -226,25 +228,23 @@ export default function SetupWizard({ workspacePath, onDone }: Props) {
             <div className="modal setup-card">
                 {step === 'choose' && (
                     <>
-                        <h2 className="setup-title">How are you using Duckle?</h2>
+                        <h2 className="setup-title">{t('setup.howTitle')}</h2>
                         <p className="setup-sub">
-                            You can change this later. Nothing here is permanent.
+                            {t('setup.howSub')}
                         </p>
                         <div className="setup-choices">
                             <button className="setup-choice" onClick={() => onDone('local')}>
                                 <Laptop size={22} />
-                                <span className="setup-choice-title">Just me, on this machine</span>
+                                <span className="setup-choice-title">{t('setup.justMe')}</span>
                                 <span className="setup-choice-sub">
-                                    Draw pipelines and run them here. No accounts, no server,
-                                    nothing to set up.
+                                    {t('setup.justMeSub')}
                                 </span>
                             </button>
                             <button className="setup-choice" onClick={() => setStep('where')}>
                                 <Cloud size={22} />
-                                <span className="setup-choice-title">My team, on a server</span>
+                                <span className="setup-choice-title">{t('setup.myTeam')}</span>
                                 <span className="setup-choice-sub">
-                                    Author here and deploy to a server you own, where pipelines
-                                    run on a schedule.
+                                    {t('setup.myTeamSub')}
                                 </span>
                             </button>
                         </div>
@@ -253,10 +253,9 @@ export default function SetupWizard({ workspacePath, onDone }: Props) {
 
                 {step === 'where' && (
                     <>
-                        <h2 className="setup-title">Where will your server run?</h2>
+                        <h2 className="setup-title">{t('setup.whereTitle')}</h2>
                         <p className="setup-sub">
-                            Duckle is one binary, so this only changes the command you run. You
-                            own the machine either way.
+                            {t('setup.whereSub')}
                         </p>
                         <div className="setup-choices">
                             {(Object.keys(PROVIDERS) as Provider[]).map(id => (
@@ -271,14 +270,14 @@ export default function SetupWizard({ workspacePath, onDone }: Props) {
                                     }}
                                 >
                                     {id === 'custom' ? <HardDrive size={22} /> : <Cloud size={22} />}
-                                    <span className="setup-choice-title">{PROVIDERS[id].name}</span>
-                                    <span className="setup-choice-sub">{PROVIDERS[id].blurb}</span>
+                                    <span className="setup-choice-title">{t(`setup.providers.${id}.name`, PROVIDERS[id].name)}</span>
+                                    <span className="setup-choice-sub">{t(`setup.providers.${id}.blurb`, PROVIDERS[id].blurb)}</span>
                                 </button>
                             ))}
                         </div>
                         <div className="setup-actions">
                             <button className="setup-back" onClick={() => setStep('choose')}>
-                                Back
+                                {t('setup.back')}
                             </button>
                         </div>
                     </>
@@ -288,14 +287,14 @@ export default function SetupWizard({ workspacePath, onDone }: Props) {
                     <>
                         <h2 className="setup-title">
                             {provider === 'custom'
-                                ? 'Start a Duckle server'
-                                : `Start Duckle on ${PROVIDERS[provider].name}`}
+                                ? t('setup.startCustom')
+                                : t('setup.startOn', { name: t(`setup.providers.${provider}.name`, PROVIDERS[provider].name) })}
                         </h2>
-                        <p className="setup-sub">{PROVIDERS[provider].runsOn}. Three steps.</p>
+                        <p className="setup-sub">{t('setup.threeSteps', { runsOn: t(`setup.providers.${provider}.runsOn`, PROVIDERS[provider].runsOn) })}</p>
 
                         <ol className="setup-steps">
-                            {PROVIDERS[provider].steps.map(s => (
-                                <li key={s}>{s}</li>
+                            {PROVIDERS[provider].steps.map((s, idx) => (
+                                <li key={s}>{t(`setup.providers.${provider}.steps.${idx}`, s)}</li>
                             ))}
                         </ol>
 
@@ -308,14 +307,13 @@ export default function SetupWizard({ workspacePath, onDone }: Props) {
                                     type="button"
                                 >
                                     {busy ? <Loader2 size={15} className="spin" /> : null}
-                                    {runner ? 'Save it again' : 'Save the runner'}
+                                    {runner ? t('setup.saveAgain') : t('setup.saveRunner')}
                                 </button>
                                 {runner ? (
                                     <p className="setup-note">
                                         <Check size={14} />
                                         <span>
-                                            {runner.platform} runner saved in{' '}
-                                            <code>{runner.folder}</code>
+                                            {t('setup.runnerSaved', { platform: runner.platform, folder: runner.folder })}
                                         </span>
                                     </p>
                                 ) : null}
@@ -328,7 +326,7 @@ export default function SetupWizard({ workspacePath, onDone }: Props) {
                             <div className="setup-command">
                                 <pre>{command}</pre>
                                 <button className="setup-alt" type="button" onClick={() => copy(command)}>
-                                    <Copy size={13} /> {copied ? 'Copied' : 'Copy'}
+                                    <Copy size={13} /> {copied ? t('setup.copied') : t('setup.copy')}
                                 </button>
                             </div>
                         ) : null}
@@ -339,26 +337,24 @@ export default function SetupWizard({ workspacePath, onDone }: Props) {
                         <p className="setup-note">
                             <ShieldCheck size={14} />
                             <span>
-                                It binds to <code>0.0.0.0</code> rather than <code>127.0.0.1</code>{' '}
-                                on purpose. A server that only answers on loopback counts as
-                                already yours and cannot be claimed from here.
+                                {t('setup.bindNote')}
                             </span>
                         </p>
 
                         {error && <div className="setup-error">{error}</div>}
                         <div className="setup-actions">
                             <button className="setup-back" onClick={() => setStep('where')}>
-                                Back
+                                {t('setup.back')}
                             </button>
                             <button
                                 className="setup-alt"
                                 type="button"
                                 onClick={() => void openExternal(DEPLOY_GUIDE)}
                             >
-                                <ExternalLink size={13} /> Full guide
+                                <ExternalLink size={13} /> {t('setup.fullGuide')}
                             </button>
                             <button className="setup-next" onClick={() => setStep('address')}>
-                                It is running
+                                {t('setup.itIsRunning')}
                             </button>
                         </div>
                     </>
@@ -366,12 +362,12 @@ export default function SetupWizard({ workspacePath, onDone }: Props) {
 
                 {step === 'address' && (
                     <>
-                        <h2 className="setup-title">Where is your server?</h2>
+                        <h2 className="setup-title">{t('setup.addressTitle')}</h2>
                         <p className="setup-sub">
-                            The address of a machine running <code>duckle-runner serve</code>.
+                            {t('setup.addressSub')}
                         </p>
                         <label className="setup-label" htmlFor="setup-url">
-                            Address
+                            {t('setup.addressLabel')}
                         </label>
                         <input
                             id="setup-url"
@@ -382,7 +378,7 @@ export default function SetupWizard({ workspacePath, onDone }: Props) {
                             autoFocus
                         />
                         <label className="setup-label" htmlFor="setup-name">
-                            Call it
+                            {t('setup.callIt')}
                         </label>
                         <input
                             id="setup-name"
@@ -394,11 +390,11 @@ export default function SetupWizard({ workspacePath, onDone }: Props) {
                         {error && <div className="setup-error">{error}</div>}
                         <div className="setup-actions">
                             <button className="setup-back" onClick={() => setStep('standup')}>
-                                Back
+                                {t('setup.back')}
                             </button>
                             <button className="setup-next" onClick={probe} disabled={busy || !url.trim()}>
                                 {busy ? <Loader2 size={15} className="spin" /> : null}
-                                Continue
+                                {t('setup.continue')}
                             </button>
                         </div>
                     </>
@@ -406,49 +402,43 @@ export default function SetupWizard({ workspacePath, onDone }: Props) {
 
                 {step === 'claim' && (
                     <>
-                        <h2 className="setup-title">Nobody administers this server yet</h2>
+                        <h2 className="setup-title">{t('setup.claimTitle')}</h2>
                         <p className="setup-sub">
-                            Put your name in and it becomes yours. You decide who else gets in,
-                            and what they can do.
+                            {t('setup.claimSub')}
                         </p>
                         <label className="setup-label" htmlFor="setup-admin">
-                            Your name
+                            {t('setup.yourName')}
                         </label>
                         <input
                             id="setup-admin"
                             className="setup-input"
                             value={admin}
                             onChange={(e) => setAdmin(e.target.value)}
-                            placeholder="e.g. sourav"
+                            placeholder={t('setup.namePlaceholder')}
                             autoFocus
                         />
                         <label className="setup-label" htmlFor="setup-code">
-                            Setup code
+                            {t('setup.setupCode')}
                         </label>
                         <input
                             id="setup-code"
                             className="setup-input"
                             value={setupCode}
                             onChange={(e) => setSetupCode(e.target.value)}
-                            placeholder="from the server's own output"
+                            placeholder={t('setup.setupCodePlaceholder')}
                             spellCheck={false}
                             autoComplete="off"
                         />
                         <p className="setup-note">
-                            <ShieldCheck size={14} /> The server printed a setup code when it
-                            started. Read it from the terminal it runs in, or from{' '}
-                            <code>docker logs</code>. Seeing that output is what proves you own
-                            the server rather than merely being able to reach it. The code is new
-                            every restart and is never stored.
+                            <ShieldCheck size={14} /> {t('setup.setupCodeHelp')}
                         </p>
                         <p className="setup-note">
-                            <ShieldCheck size={14} /> Its key is saved here, encrypted, and never
-                            shown again. That is the whole of what this machine keeps.
+                            <ShieldCheck size={14} /> {t('setup.keySavedHelp')}
                         </p>
                         {error && <div className="setup-error">{error}</div>}
                         <div className="setup-actions">
                             <button className="setup-back" onClick={() => setStep('address')}>
-                                Back
+                                {t('setup.back')}
                             </button>
                             <button
                                 className="setup-next"
@@ -456,7 +446,7 @@ export default function SetupWizard({ workspacePath, onDone }: Props) {
                                 disabled={busy || !admin.trim() || !setupCode.trim()}
                             >
                                 {busy ? <Loader2 size={15} className="spin" /> : null}
-                                Claim it
+                                {t('setup.claimIt')}
                             </button>
                         </div>
                     </>
@@ -464,13 +454,12 @@ export default function SetupWizard({ workspacePath, onDone }: Props) {
 
                 {step === 'key' && (
                     <>
-                        <h2 className="setup-title">This server is already set up</h2>
+                        <h2 className="setup-title">{t('setup.alreadyTitle')}</h2>
                         <p className="setup-sub">
-                            Ask an administrator for a key. In the console that is People, then
-                            Create key.
+                            {t('setup.alreadySub')}
                         </p>
                         <label className="setup-label" htmlFor="setup-key">
-                            Key
+                            {t('setup.keyLabel')}
                         </label>
                         <input
                             id="setup-key"
@@ -483,7 +472,7 @@ export default function SetupWizard({ workspacePath, onDone }: Props) {
                         {error && <div className="setup-error">{error}</div>}
                         <div className="setup-actions">
                             <button className="setup-back" onClick={() => setStep('address')}>
-                                Back
+                                {t('setup.back')}
                             </button>
                             <button
                                 className="setup-next"
@@ -491,7 +480,7 @@ export default function SetupWizard({ workspacePath, onDone }: Props) {
                                 disabled={busy || !apiKey.trim()}
                             >
                                 {busy ? <Loader2 size={15} className="spin" /> : null}
-                                Connect
+                                {t('setup.connect')}
                             </button>
                         </div>
                     </>
@@ -502,16 +491,14 @@ export default function SetupWizard({ workspacePath, onDone }: Props) {
                         <div className="setup-done-mark">
                             <Check size={26} />
                         </div>
-                        <h2 className="setup-title">Connected to {name}</h2>
+                        <h2 className="setup-title">{t('setup.connectedTitle', { name })}</h2>
                         <p className="setup-sub">
-                            Build a pipeline here, then deploy it to {name}. Its schedule arrives
-                            switched off, so nothing starts running until you say so.
+                            {t('setup.connectedSub', { name })}
                         </p>
                         {adminToken ? (
                             <>
                                 <p className="setup-sub">
-                                    This is your administrator sign-in for {url}. It is shown{' '}
-                                    <b>once</b> and cannot be recovered, so keep it somewhere safe.
+                                    {t('setup.adminTokenHelp', { url })}
                                 </p>
                                 <div className="setup-command">
                                     <pre>{adminToken}</pre>
@@ -520,21 +507,20 @@ export default function SetupWizard({ workspacePath, onDone }: Props) {
                                         type="button"
                                         onClick={() => copy(adminToken)}
                                     >
-                                        <Copy size={13} /> {copied ? 'Copied' : 'Copy'}
+                                        <Copy size={13} /> {copied ? t('setup.copied') : t('setup.copy')}
                                     </button>
                                 </div>
                                 <p className="setup-note">
                                     <ShieldCheck size={14} />
                                     <span>
-                                        Duckle already saved its own encrypted copy for deploying,
-                                        so you only need this one to open the console in a browser.
+                                        {t('setup.encryptedCopyNote')}
                                     </span>
                                 </p>
                             </>
                         ) : null}
                         <div className="setup-actions">
                             <button className="setup-next" onClick={() => onDone('server')}>
-                                <Server size={15} /> Start building
+                                <Server size={15} /> {t('setup.startBuilding')}
                             </button>
                         </div>
                     </>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import type { RepoItem } from '../repo-types';
@@ -60,6 +61,7 @@ function sanitizeName(raw: string): string {
 }
 
 export default function NewPipelineModal(props: Props) {
+    const { t } = useTranslation();
     const { open, defaultParentId, repoItems, onCancel, onCreate } = props;
     const [name, setName] = useState('');
     const [parentId, setParentId] = useState(defaultParentId);
@@ -120,7 +122,7 @@ export default function NewPipelineModal(props: Props) {
         try {
             const built = await pipelineFromSql(sql);
             if (!built) {
-                setError('From SQL needs the desktop app or the web editor.');
+                setError(t('pipeline.fromSqlNeedsDesktop'));
                 return;
             }
             onCreate(sanitized, parentId, template, built.pipeline);
@@ -142,12 +144,12 @@ export default function NewPipelineModal(props: Props) {
         >
             <div className="modal modal-new-pipeline">
                 <div className="modal-header">
-                    <div className="modal-title">New pipeline</div>
+                    <div className="modal-title">{t('pipeline.title')}</div>
                     <button
                         type="button"
                         className="modal-close"
                         onClick={onCancel}
-                        aria-label="Close"
+                        aria-label={t('common.close')}
                     >
                         <X size={16} />
                     </button>
@@ -155,13 +157,13 @@ export default function NewPipelineModal(props: Props) {
 
                 <div className="modal-body">
                     <div className="modal-field">
-                        <label className="modal-field-label">Pipeline name</label>
+                        <label className="modal-field-label">{t('pipeline.name')}</label>
                         <input
                             ref={nameRef}
                             type="text"
                             className="modal-input"
                             value={name}
-                            placeholder="e.g. customer_360"
+                            placeholder={t('pipeline.namePlaceholder')}
                             onChange={e => setName(e.target.value)}
                             onKeyDown={e => {
                                 if (e.key === 'Enter' && canCreate) {
@@ -173,13 +175,13 @@ export default function NewPipelineModal(props: Props) {
                         />
                         {name && name !== sanitized ? (
                             <div className="modal-field-hint">
-                                Will be saved as <code>{sanitized}</code>
+                                {t('pipeline.savedAs', { name: sanitized })}
                             </div>
                         ) : null}
                     </div>
 
                     <div className="modal-field">
-                        <label className="modal-field-label">Folder</label>
+                        <label className="modal-field-label">{t('pipeline.folder')}</label>
                         <select
                             className="modal-input modal-select"
                             value={parentId}
@@ -194,31 +196,31 @@ export default function NewPipelineModal(props: Props) {
                     </div>
 
                     <div className="modal-field">
-                        <label className="modal-field-label">Template</label>
+                        <label className="modal-field-label">{t('pipeline.template')}</label>
                         <div className="template-grid">
-                            {TEMPLATES.map(t => (
+                            {TEMPLATES.map(tmpl => (
                                 <button
-                                    key={t.id}
+                                    key={tmpl.id}
                                     type="button"
                                     className={
                                         'template-card' +
-                                        (template === t.id ? ' is-active' : '') +
-                                        (!t.available ? ' is-disabled' : '')
+                                        (template === tmpl.id ? ' is-active' : '') +
+                                        (!tmpl.available ? ' is-disabled' : '')
                                     }
                                     onClick={() => {
-                                        if (t.available) setTemplate(t.id);
+                                        if (tmpl.available) setTemplate(tmpl.id);
                                     }}
-                                    disabled={!t.available}
+                                    disabled={!tmpl.available}
                                 >
-                                    <div className="template-card-title">{t.label}</div>
-                                    <div className="template-card-desc">{t.description}</div>
+                                    <div className="template-card-title">{t(`pipeline.templates.${tmpl.id}.label`, tmpl.label)}</div>
+                                    <div className="template-card-desc">{t(`pipeline.templates.${tmpl.id}.description`, tmpl.description)}</div>
                                 </button>
                             ))}
                         </div>
                     </div>
                     {fromSql ? (
                         <div className="modal-field">
-                            <label className="modal-field-label">SELECT to convert</label>
+                            <label className="modal-field-label">{t('pipeline.fromSql')}</label>
                             <textarea
                                 className="modal-input"
                                 rows={8}
@@ -238,7 +240,7 @@ export default function NewPipelineModal(props: Props) {
 
                 <div className="modal-footer">
                     <button type="button" className="btn btn-secondary" onClick={onCancel}>
-                        Cancel
+                        {t('common.cancel')}
                     </button>
                     <button
                         type="button"
@@ -246,7 +248,7 @@ export default function NewPipelineModal(props: Props) {
                         onClick={handleCreate}
                         disabled={!canCreate}
                     >
-                        {busy ? 'Converting...' : 'Create'}
+                        {busy ? t('pipeline.converting') : t('common.create')}
                     </button>
                 </div>
             </div>

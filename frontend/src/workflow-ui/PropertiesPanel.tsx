@@ -531,6 +531,7 @@ export default function PropertiesPanel({
                     upstreamSchema,
                     nodeSchema: declaredSchema,
                     repoItems,
+                    componentId: selected?.data.componentId,
                     workspacePath,
                     activeContext,
                     nodeProps: props,

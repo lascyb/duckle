@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     AlertTriangle,
     ArrowDownToLine,
@@ -44,6 +45,7 @@ type Props = {
  * Duckle for routine operations.
  */
 export default function GitPanel({ workspacePath, onClose, onFilesChanged }: Props) {
+    const { t } = useTranslation();
     const [status, setStatus] = useState<GitStatus | null>(null);
     const [branches, setBranches] = useState<string[]>([]);
     const [loading, setLoading] = useState(true);
@@ -100,7 +102,7 @@ export default function GitPanel({ workspacePath, onClose, onFilesChanged }: Pro
                 const msg = String(err);
                 if (msg.includes('AUTH_REQUIRED')) {
                     setPatPrompt(true);
-                    setError('Authentication required. Save a Personal Access Token below.');
+                    setError(t('git.authRequired'));
                 } else {
                     setError(msg);
                 }
@@ -112,39 +114,39 @@ export default function GitPanel({ workspacePath, onClose, onFilesChanged }: Pro
         [refresh, onFilesChanged],
     );
 
-    const handleInit = () => run('init', () => workspaceGitInit(workspacePath), 'Initialized empty Git repo');
+    const handleInit = () => run('init', () => workspaceGitInit(workspacePath), t('git.initialized'));
     const handleCommit = () =>
         commitMsg.trim() &&
         run('commit', async () => {
             await workspaceGitCommit(workspacePath, commitMsg.trim());
             setCommitMsg('');
-        }, 'Committed');
-    const handlePush = () => run('push', () => workspaceGitPush(workspacePath), 'Pushed');
-    const handlePull = () => run('pull', () => workspaceGitPull(workspacePath), 'Pulled');
+        }, t('git.committed'));
+    const handlePush = () => run('push', () => workspaceGitPush(workspacePath), t('git.pushed'));
+    const handlePull = () => run('pull', () => workspaceGitPull(workspacePath), t('git.pulled'));
     const handleRemoteSet = () =>
         remoteUrl.trim() &&
         run('remote', async () => {
             await workspaceGitRemoteSet(workspacePath, remoteUrl.trim());
             setRemoteUrl('');
             setEditingRemote(false);
-        }, 'Remote URL set');
+        }, t('git.remoteSet'));
     const handleBranchCreate = () =>
         newBranch.trim() &&
         run('branch-create', async () => {
             await workspaceGitBranchCreate(workspacePath, newBranch.trim());
             setNewBranch('');
-        }, `Created branch ${newBranch.trim()}`);
+        }, t('git.createdBranch', { name: newBranch.trim() }));
     const handleCheckout = (name: string) =>
-        run('checkout', () => workspaceGitBranchCheckout(workspacePath, name), `Switched to ${name}`);
+        run('checkout', () => workspaceGitBranchCheckout(workspacePath, name), t('git.switchedTo', { name }));
     const handleSavePat = () =>
         pat.trim() &&
         run('save-pat', async () => {
             await workspaceGitSavePat(workspacePath, pat.trim());
             setPat('');
             setPatPrompt(false);
-        }, 'PAT saved');
+        }, t('git.patSavedInfo'));
     const handleClearPat = () =>
-        run('clear-pat', () => workspaceGitClearPat(workspacePath), 'PAT removed');
+        run('clear-pat', () => workspaceGitClearPat(workspacePath), t('git.patRemoved'));
 
     const providerLabel = (provider?: string) => {
         switch (provider) {
@@ -176,11 +178,11 @@ export default function GitPanel({ workspacePath, onClose, onFilesChanged }: Pro
     };
 
     return (
-        <aside className="git-panel" role="complementary" aria-label="Git">
+        <aside className="git-panel" role="complementary" aria-label={t('git.ariaLabel')}>
             <header className="git-panel-head">
                 <div className="git-panel-title">
                     <GitBranch size={14} />
-                    <span>Git</span>
+                    <span>{t('git.title')}</span>
                     {status?.branch ? <span className="git-panel-branch-tag">{status.branch}</span> : null}
                 </div>
                 <div className="git-panel-head-actions">
@@ -189,8 +191,8 @@ export default function GitPanel({ workspacePath, onClose, onFilesChanged }: Pro
                         className="git-panel-icon-btn"
                         onClick={() => void refresh()}
                         disabled={loading}
-                        title="Refresh"
-                        aria-label="Refresh"
+                        title={t('git.refresh')}
+                        aria-label={t('git.refresh')}
                     >
                         {loading ? <Loader2 size={12} className="spin" /> : <RefreshCw size={12} />}
                     </button>
@@ -198,8 +200,8 @@ export default function GitPanel({ workspacePath, onClose, onFilesChanged }: Pro
                         type="button"
                         className="git-panel-icon-btn"
                         onClick={onClose}
-                        title="Close (Esc)"
-                        aria-label="Close"
+                        title={t('git.closeEsc')}
+                        aria-label={t('common.close')}
                     >
                         <X size={12} />
                     </button>
@@ -208,18 +210,17 @@ export default function GitPanel({ workspacePath, onClose, onFilesChanged }: Pro
 
             {!workspacePath ? (
                 <div className="git-panel-state">
-                    <AlertTriangle size={16} /> Pick a workspace first.
+                    <AlertTriangle size={16} /> {t('git.pickWorkspace')}
                 </div>
             ) : loading ? (
                 <div className="git-panel-state">
-                    <Loader2 size={16} className="spin" /> Reading repo...
+                    <Loader2 size={16} className="spin" /> {t('git.readingRepo')}
                 </div>
             ) : !status?.initialized ? (
                 <div className="git-panel-setup">
-                    <div className="git-panel-setup-title">Workspace isn't a Git repo</div>
+                    <div className="git-panel-setup-title">{t('git.notARepo')}</div>
                     <div className="git-panel-setup-body">
-                        Initialize a fresh repo here, or close this and clone an existing repo
-                        into a workspace folder from your terminal.
+                        {t('git.notARepoBody')}
                     </div>
                     <button
                         type="button"
@@ -228,7 +229,7 @@ export default function GitPanel({ workspacePath, onClose, onFilesChanged }: Pro
                         disabled={busy !== null}
                     >
                         {busy === 'init' ? <Loader2 size={13} className="spin" /> : <GitCommit size={13} />}
-                        Initialize repo
+                        {t('git.initializeRepo')}
                     </button>
                 </div>
             ) : (
@@ -236,24 +237,24 @@ export default function GitPanel({ workspacePath, onClose, onFilesChanged }: Pro
                     {/* Counters */}
                     <div className="git-panel-counters">
                         <Counter
-                            label="changed"
+                            label={t('git.changed')}
                             value={status.files.length}
                             tone={status.files.length > 0 ? 'warn' : 'ok'}
                         />
                         <Counter
-                            label="ahead"
+                            label={t('git.ahead')}
                             value={status.ahead}
                             tone={status.ahead > 0 ? 'accent' : 'mute'}
                         />
                         <Counter
-                            label="behind"
+                            label={t('git.behind')}
                             value={status.behind}
                             tone={status.behind > 0 ? 'warn' : 'mute'}
                         />
                     </div>
 
                     {/* Remote */}
-                    <Section title="Remote">
+                    <Section title={t('git.remote')}>
                         {status.remote && !editingRemote ? (
                             <div className="git-panel-remote">
                                 <span className="git-panel-remote-icon" title={status.remote.provider}>
@@ -270,7 +271,7 @@ export default function GitPanel({ workspacePath, onClose, onFilesChanged }: Pro
                                         setEditingRemote(true);
                                     }}
                                 >
-                                    Change
+                                    {t('git.change')}
                                 </button>
                             </div>
                         ) : (
@@ -289,7 +290,7 @@ export default function GitPanel({ workspacePath, onClose, onFilesChanged }: Pro
                                     onClick={handleRemoteSet}
                                     disabled={!remoteUrl.trim() || busy === 'remote'}
                                 >
-                                    {editingRemote ? 'Save' : 'Set'}
+                                    {editingRemote ? t('common.save') : t('git.set')}
                                 </button>
                                 {editingRemote ? (
                                     <button
@@ -300,7 +301,7 @@ export default function GitPanel({ workspacePath, onClose, onFilesChanged }: Pro
                                             setRemoteUrl('');
                                         }}
                                     >
-                                        Cancel
+                                        {t('common.cancel')}
                                     </button>
                                 ) : null}
                             </div>
@@ -309,7 +310,7 @@ export default function GitPanel({ workspacePath, onClose, onFilesChanged }: Pro
 
                     {/* Changed files */}
                     {status.files.length > 0 ? (
-                        <Section title={`Changes (${status.files.length})`}>
+                        <Section title={t('git.changes', { count: status.files.length })}>
                             <ul className="git-panel-files">
                                 {status.files.map(f => (
                                     <li key={f.path} className="git-panel-file">
@@ -324,19 +325,19 @@ export default function GitPanel({ workspacePath, onClose, onFilesChanged }: Pro
                             </ul>
                         </Section>
                     ) : (
-                        <Section title="Working tree">
+                        <Section title={t('git.workingTree')}>
                             <div className="git-panel-clean">
-                                <Check size={12} /> Clean. Nothing to commit.
+                                <Check size={12} /> {t('git.clean')}
                             </div>
                         </Section>
                     )}
 
                     {/* Commit */}
                     {status.files.length > 0 ? (
-                        <Section title="Commit">
+                        <Section title={t('git.commit')}>
                             <textarea
                                 className="git-panel-textarea"
-                                placeholder="Message..."
+                                placeholder={t('git.messagePlaceholder')}
                                 rows={2}
                                 value={commitMsg}
                                 onChange={e => setCommitMsg(e.target.value)}
@@ -352,13 +353,13 @@ export default function GitPanel({ workspacePath, onClose, onFilesChanged }: Pro
                                 ) : (
                                     <GitCommit size={13} />
                                 )}
-                                Stage all + commit
+                                {t('git.stageAllCommit')}
                             </button>
                         </Section>
                     ) : null}
 
                     {/* Push / Pull */}
-                    <Section title="Sync">
+                    <Section title={t('git.sync')}>
                         <div className="git-panel-row">
                             <button
                                 type="button"
@@ -371,7 +372,7 @@ export default function GitPanel({ workspacePath, onClose, onFilesChanged }: Pro
                                 ) : (
                                     <ArrowDownToLine size={12} />
                                 )}
-                                Pull
+                                {t('git.pull')}
                             </button>
                             <button
                                 type="button"
@@ -384,13 +385,13 @@ export default function GitPanel({ workspacePath, onClose, onFilesChanged }: Pro
                                 ) : (
                                     <ArrowUpToLine size={12} />
                                 )}
-                                Push {status.ahead > 0 ? `(${status.ahead})` : ''}
+                                {status.ahead > 0 ? t('git.pushWithCount', { count: status.ahead }) : t('git.push')}
                             </button>
                         </div>
                     </Section>
 
                     {/* Branches */}
-                    <Section title="Branches">
+                    <Section title={t('git.branches')}>
                         <ul className="git-panel-branches">
                             {branches.map(b => (
                                 <li key={b} className="git-panel-branch">
@@ -404,7 +405,7 @@ export default function GitPanel({ workspacePath, onClose, onFilesChanged }: Pro
                                     >
                                         <GitBranch size={11} /> {b}
                                         {b === status.branch ? (
-                                            <span className="git-panel-branch-current">current</span>
+                                            <span className="git-panel-branch-current">{t('git.current')}</span>
                                         ) : null}
                                     </button>
                                 </li>
@@ -414,7 +415,7 @@ export default function GitPanel({ workspacePath, onClose, onFilesChanged }: Pro
                             <input
                                 type="text"
                                 className="git-panel-input"
-                                placeholder="new-branch-name"
+                                placeholder={t('git.newBranchPlaceholder')}
                                 value={newBranch}
                                 onChange={e => setNewBranch(e.target.value)}
                             />
@@ -424,17 +425,17 @@ export default function GitPanel({ workspacePath, onClose, onFilesChanged }: Pro
                                 onClick={handleBranchCreate}
                                 disabled={!newBranch.trim() || busy !== null}
                             >
-                                <Plus size={12} /> Create
+                                <Plus size={12} /> {t('git.create')}
                             </button>
                         </div>
                     </Section>
 
                     {/* PAT */}
-                    <Section title="Auth (Personal Access Token)">
+                    <Section title={t('git.authPat')}>
                         <div className="git-panel-pat-help">
                             {status.has_pat
-                                ? 'A PAT is saved for this workspace.'
-                                : 'No PAT saved. Push tries your system credential helper first; if it fails we ask for a token.'}
+                                ? t('git.patSaved')
+                                : t('git.noPat')}
                         </div>
                         {patPrompt || !status.has_pat ? (
                             <div className="git-panel-row">
@@ -461,7 +462,7 @@ export default function GitPanel({ workspacePath, onClose, onFilesChanged }: Pro
                                 onClick={handleClearPat}
                                 disabled={busy !== null}
                             >
-                                Remove saved PAT
+                                {t('git.removePat')}
                             </button>
                         )}
                         <button
@@ -475,7 +476,7 @@ export default function GitPanel({ workspacePath, onClose, onFilesChanged }: Pro
                                 )
                             }
                         >
-                            Create one <ExternalLink size={10} />
+                            {t('git.createPat')} <ExternalLink size={10} />
                         </button>
                     </Section>
 

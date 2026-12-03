@@ -435,7 +435,7 @@ export default function HomeLauncher({
                                                 {t(`launcher.group.${group}`, GROUP_LABEL[group])}
                                             </span>
                                         </span>
-                                        <span className="home-group-blurb">{card.blurb}</span>
+                                        <span className="home-group-blurb">{t(`launcher.groupBlurb.${group}`, card.blurb)}</span>
                                         <span className="home-group-foot">
                                             {/* The bar is the readiness number drawn, not decoration:
                                                 Govern reading a third full is the enterprise gap. */}
@@ -479,13 +479,13 @@ export default function HomeLauncher({
                                                 <div key={m.id} className="home-tile is-planned" aria-disabled="true">
                                                     <span className="home-tile-icon"><Icon size={17} /></span>
                                                     <span className="home-tile-name">
-                                                        {m.name}
+                                                        {t(`launcher.modules.${m.id}.name`, m.name)}
                                                         <span className="home-tile-badge">
                                                             {t('launcher.planned', 'Planned')}
                                                         </span>
                                                     </span>
-                                                    <span className="home-tile-blurb">{m.blurb}</span>
-                                                    {m.note ? <span className="home-tile-note">{m.note}</span> : null}
+                                                    <span className="home-tile-blurb">{t(`launcher.modules.${m.id}.blurb`, m.blurb)}</span>
+                                                    {m.note ? <span className="home-tile-note">{t(`launcher.modules.${m.id}.note`, m.note)}</span> : null}
                                                 </div>
                                             );
                                         }
@@ -496,19 +496,19 @@ export default function HomeLauncher({
                                                 type="button"
                                                 className={'home-tile' + (blocked ? ' is-blocked' : '')}
                                                 disabled={!!blocked}
-                                                title={blocked ?? m.blurb}
+                                                title={blocked ? t('launcher.needsPipeline', blocked) : t(`launcher.modules.${m.id}.blurb`, m.blurb)}
                                                 onClick={() => {
                                                     onClose();
                                                     m.open();
                                                 }}
                                             >
                                                 <span className="home-tile-icon"><Icon size={17} /></span>
-                                                <span className="home-tile-name">{m.name}</span>
-                                                <span className="home-tile-blurb">{m.blurb}</span>
+                                                <span className="home-tile-name">{t(`launcher.modules.${m.id}.name`, m.name)}</span>
+                                                <span className="home-tile-blurb">{t(`launcher.modules.${m.id}.blurb`, m.blurb)}</span>
                                                 {blocked ? (
-                                                    <span className="home-tile-note">{blocked}</span>
+                                                    <span className="home-tile-note">{t('launcher.needsPipeline', blocked)}</span>
                                                 ) : m.note ? (
-                                                    <span className="home-tile-note">{m.note}</span>
+                                                    <span className="home-tile-note">{t(`launcher.modules.${m.id}.note`, m.note)}</span>
                                                 ) : null}
                                             </button>
                                         );

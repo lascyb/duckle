@@ -1,4 +1,5 @@
 import { Component, useContext } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Field, Aggregation, Cast, GeneratorColumn, SortKey } from './types';
 import {
     BoolField,
@@ -24,6 +25,7 @@ import { RoutineRefField } from './RoutineRefField';
 import { SnapshotPickerField } from './SnapshotPickerField';
 import { PipelineRefField } from './PipelineRefField';
 import { FieldContext } from './FieldContext';
+import { tManifestField } from '../../i18n/catalog';
 import { buildContextVars, builtinVars } from '../../run-resolve';
 import type { ContextPayload } from '../../repo-types';
 
@@ -49,31 +51,41 @@ const BINDABLE = new Set([
 ]);
 
 export default function FieldRenderer({ field, value, onChange }: Props) {
+    const { t } = useTranslation();
+    const { componentId } = useContext(FieldContext);
+    const translated: Field = {
+        ...field,
+        label: tManifestField(t, componentId, field.key, 'label', field.label),
+        description: field.description
+            ? tManifestField(t, componentId, field.key, 'description', field.description)
+            : field.description,
+        placeholder: field.placeholder
+            ? tManifestField(t, componentId, field.key, 'placeholder', field.placeholder)
+            : field.placeholder,
+    };
     return (
         <div className="form-field">
             <label className="form-field-label">
-                {field.label}
-                {field.required ? <span className="form-field-required">*</span> : null}
+                {translated.label}
+                {translated.required ? <span className="form-field-required">*</span> : null}
             </label>
-            <FieldErrorBoundary label={field.label}>
-                {BINDABLE.has(field.kind) ? (
+            <FieldErrorBoundary label={translated.label}>
+                {BINDABLE.has(translated.kind) ? (
                     <ContextBindable value={value} onChange={onChange}>
-                        {(v, oc) => renderInput(field, v, oc)}
+                        {(v, oc) => renderInput(translated, v, oc)}
                     </ContextBindable>
                 ) : (
-                    renderInput(field, value, onChange)
+                    renderInput(translated, value, onChange)
                 )}
             </FieldErrorBoundary>
             {BINDABLE.has(field.kind) ? <ResolvedHint value={value} /> : null}
-            {field.kind === 'save-path' && !value ? (
+            {translated.kind === 'save-path' && !value ? (
                 <div className="form-field-desc">
-                    Tip: <code>{'${date}'}</code>, <code>{'${datetime}'}</code> and{' '}
-                    <code>{'${timestamp}'}</code> stamp the run time into the path;{' '}
-                    <code>{'${workspace}'}</code> is the project root.
+{t('manifest.savePathTip')}
                 </div>
             ) : null}
-            {field.description ? (
-                <div className="form-field-desc">{field.description}</div>
+            {translated.description ? (
+                <div className="form-field-desc">{translated.description}</div>
             ) : null}
         </div>
     );

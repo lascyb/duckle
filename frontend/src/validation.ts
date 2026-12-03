@@ -4,6 +4,8 @@ import type { RepoItem } from './repo-types';
 import { getManifest } from './workflow-ui/fields/component-manifests';
 import { isFieldVisible } from './workflow-ui/fields/visibility';
 import { contextKeyCollisions } from './run-resolve';
+import i18n from './i18n';
+import { tManifestField } from './i18n/catalog';
 
 export type ValidationIssue = {
     id: string;
@@ -82,7 +84,7 @@ export function validatePipeline(
             push({
                 severity: 'error',
                 code: 'alias-collides-with-id',
-                message: `${node.data.label}: SQL name '${alias}' is already another node's id. Pick a different name.`,
+                message: i18n.t('validation.aliasCollidesWithId', { label: node.data.label, alias }),
                 nodeId: node.id,
             });
         }
@@ -91,7 +93,7 @@ export function validatePipeline(
             push({
                 severity: 'error',
                 code: 'duplicate-alias',
-                message: `${node.data.label}: SQL name '${alias}' is already used by another node. Each must be unique.`,
+                message: i18n.t('validation.duplicateAlias', { label: node.data.label, alias }),
                 nodeId: node.id,
             });
         } else {
@@ -107,7 +109,7 @@ export function validatePipeline(
             push({
                 severity: 'warning',
                 code: 'unknown-component',
-                message: `Unknown component '${node.data.componentId ?? '?'}'.`,
+                message: i18n.t('validation.unknownComponent', { id: node.data.componentId ?? '?' }),
                 nodeId: node.id,
             });
             continue;
@@ -151,7 +153,7 @@ export function validatePipeline(
                     push({
                         severity: 'error',
                         code: 'missing-required-field',
-                        message: `${node.data.label}: '${field.label}' is required.`,
+                        message: i18n.t('validation.requiredField', { label: node.data.label, field: tManifestField(i18n.t, node.data.componentId, field.key, 'label', field.label) }),
                         nodeId: node.id,
                     });
                 }
@@ -170,7 +172,7 @@ export function validatePipeline(
                 push({
                     severity: 'error',
                     code: 'missing-required-input',
-                    message: `${node.data.label} has no upstream connection.`,
+                    message: i18n.t('validation.missingInput', { label: node.data.label }),
                     nodeId: node.id,
                 });
             }
@@ -191,7 +193,7 @@ export function validatePipeline(
                 push({
                     severity: 'error',
                     code: 'missing-required-input',
-                    message: `${node.data.label}: the SQL reads 'input', but nothing is connected to this node.`,
+                    message: i18n.t('validation.sqlReadsInput', { label: node.data.label }),
                     nodeId: node.id,
                 });
             }
@@ -202,7 +204,7 @@ export function validatePipeline(
                 push({
                     severity: 'error',
                     code: 'missing-required-input',
-                    message: `${node.data.label}: Raw / Pure SQL mode does not define 'input' - reference the upstream node by its id, e.g. SELECT * FROM "node_id".`,
+                    message: i18n.t('validation.rawPureNoInput', { label: node.data.label }),
                     nodeId: node.id,
                 });
             }
@@ -220,7 +222,7 @@ export function validatePipeline(
                     push({
                         severity: 'error',
                         code: 'pure-sql-no-output',
-                        message: `${node.data.label}: Pure SQL mode creates no output relation, but a node reads from this one. Create it in the SQL (CREATE OR REPLACE TABLE "${node.id}" AS ...) or turn Pure SQL off.`,
+                        message: i18n.t('validation.pureSqlNoOutput', { label: node.data.label, id: node.id }),
                         nodeId: node.id,
                     });
                 }
@@ -255,7 +257,7 @@ export function validatePipeline(
                 push({
                     severity: 'warning',
                     code: 'empty-filter-predicate',
-                    message: `${node.data.label}: predicate is empty - every row will pass.`,
+                    message: i18n.t('validation.emptyPredicate', { label: node.data.label }),
                     nodeId: node.id,
                 });
             }
@@ -275,7 +277,7 @@ export function validatePipeline(
                 push({
                     severity: 'error',
                     code: 'sink-without-path',
-                    message: `${node.data.label}: output path is required.`,
+                    message: i18n.t('validation.sinkWithoutPath', { label: node.data.label }),
                     nodeId: node.id,
                 });
             }
@@ -288,7 +290,7 @@ export function validatePipeline(
             push({
                 severity: 'warning',
                 code: 'dangling-edge',
-                message: `Edge ${e.id} references a missing node.`,
+                message: i18n.t('validation.danglingEdge', { id: e.id }),
                 edgeId: e.id,
             });
         }
@@ -299,7 +301,7 @@ export function validatePipeline(
         push({
             severity: 'error',
             code: 'cycle',
-            message: 'Pipeline contains a cycle: its data or trigger links lead back to a node they start from.',
+            message: i18n.t('validation.cycle'),
         });
     }
 
@@ -314,10 +316,13 @@ export function validatePipeline(
         push({
             severity: 'warning',
             code: 'duplicate-context-key',
-            message:
-                `Variable "${c.key}" is defined by ${c.contexts.length} contexts ` +
-                `(${c.contexts.join(', ')}); a bare \${${c.key}} resolves to only one. ` +
-                `Use ${c.contexts.map(name => `\${${name}.${c.key}}`).join(' or ')} to pick a specific context.`,
+            message: i18n.t('validation.duplicateContextKey', {
+                key: c.key,
+                count: c.contexts.length,
+                contexts: c.contexts.join(', '),
+                bare: `\${${c.key}}`,
+                examples: c.contexts.map(name => `\${${name}.${c.key}}`).join(' or '),
+            }),
         });
     }
 

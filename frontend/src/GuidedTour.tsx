@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { isWebBackend } from './web-fs';
 import { placeTip, type Box, type Placement } from './tour-place';
 
@@ -61,78 +62,74 @@ interface Step {
     requireAnchor?: boolean;
 }
 
-const ALL_STEPS: Step[] = [
+type StepDef = Omit<Step, 'title' | 'body' | 'chapter'> & {
+    key: string;
+    chapter?: 'build' | 'operate' | 'govern' | 'finish';
+};
+
+
+const STEP_DEFS: StepDef[] = [
     {
         sel: null,
-        title: 'Welcome to Duckle',
-        body: 'A studio for building data pipelines on DuckDB. Draw one here and run it on this machine, or deploy the same file to a server you own. No JVM, and nothing is sent anywhere you did not choose. This walks through everything Duckle does, once. You can replay it any time from Settings.',
+        key: 'welcome',
         placement: 'center',
     },
 
     // ---- Build -------------------------------------------------------------
     {
         sel: '[data-tour="palette"]',
-        chapter: 'Build',
-        title: 'Components and your project',
-        body: 'This panel has two tabs. Components holds 380+ building blocks: databases, files, cloud and object stores, vector databases, data quality, AI, and code blocks in Python, JavaScript and SQL. Categories start collapsed, so use the search box. Project browses your pipelines, saved connections, contexts and the bundled examples.',
+        chapter: 'build',
+        key: 'palette',
         placement: 'right',
     },
     {
         sel: '[data-tour="canvas"]',
-        chapter: 'Build',
-        title: 'The canvas',
-        body: 'Drag a block on, or just start typing on the canvas to add one by name. Wire them by dragging from one node output to the next node input: source, then transform, then sink. Right-click a node for Run to here. Right-click a pipeline in the Project tab for Schedule, Backfill and Build.',
+        chapter: 'build',
+        key: 'canvas',
         placement: 'bottom',
     },
     {
         sel: '[data-tour="properties"]',
-        chapter: 'Build',
-        title: 'Properties',
-        body: 'Select a node to configure it here: the connection, the query, its columns, and the write mode (overwrite, append or upsert). Use ${name} placeholders for anything that changes per environment or per run.',
+        chapter: 'build',
+        key: 'properties',
         placement: 'left',
     },
     {
         sel: '[data-tour="tabs"]',
-        chapter: 'Build',
-        title: 'Canvas, Plan, Run, History, Tests',
-        body: 'Five views of the same pipeline. Plan shows the SQL each block compiles to, which is the fastest way to understand what Duckle is actually doing. Run shows the last result with a data preview. History lists every previous run of this pipeline. Tests checks what a node produces from inputs you choose.',
+        chapter: 'build',
+        key: 'tabs',
         placement: 'bottom',
         requireAnchor: true,
     },
     {
         sel: '[data-tour="save"]',
-        chapter: 'Build',
-        title: 'Save, validate, tidy up',
-        body: 'Save writes the pipeline to your workspace (Ctrl+S works too). Pipelines are plain JSON on disk, so they diff and version-control cleanly. Beside Save are Validate, which checks the graph without running it, auto-layout, and a menu with import and export.',
+        chapter: 'build',
+        key: 'save',
         placement: 'bottom',
     },
     {
         sel: '[data-tour="run"]',
-        chapter: 'Build',
-        title: 'Run it',
-        body: 'Runs locally on DuckDB. If the pipeline uses ${...} values nothing has filled in, a dialog asks for them first, so the same pipeline can process one specific month on demand. While a run is going this button becomes Stop.',
+        chapter: 'build',
+        key: 'run',
         placement: 'bottom',
     },
     {
         sel: '[data-tour="live"]',
-        chapter: 'Build',
-        title: 'Live preview',
-        body: 'Turn this on and selecting a node, or editing its settings, runs the pipeline up to that node and fills its Preview tab automatically. You see the rows without pressing Run. It stays quiet while the pipeline has errors or a run is already going.',
+        chapter: 'build',
+        key: 'live',
         placement: 'bottom',
     },
     {
         sel: '[data-tour="bottom"]',
-        chapter: 'Build',
-        title: 'Problems, Output and Console',
-        body: 'This panel starts collapsed: click it to open. Problems lists validation errors and carries a count badge, Output is the run log, and Console is the raw engine chatter. When a run fails, this is the first place to look.',
+        chapter: 'build',
+        key: 'bottom',
         placement: 'top',
         requireAnchor: true,
     },
     {
         sel: '[data-tour="duckie"]',
-        chapter: 'Build',
-        title: 'Duckie, the built-in assistant',
-        body: 'Describe what you want in plain language and Duckie drafts the pipeline for you, on this machine. Useful for a first draft or for wiring up a connector you have not used before.',
+        chapter: 'build',
+        key: 'duckie',
         placement: 'bottom',
         requireAnchor: true,
     },
@@ -140,42 +137,37 @@ const ALL_STEPS: Step[] = [
     // ---- Operate -----------------------------------------------------------
     {
         sel: '[data-tour="home"]',
-        chapter: 'Operate',
-        title: 'Home is the index of everything',
-        body: 'Everything Duckle can do is on this one screen, in three groups: Build, Operate and Govern. Open it any time from here. The next few steps are what lives inside it.',
+        chapter: 'operate',
+        key: 'home',
         placement: 'bottom',
         requireAnchor: true,
     },
     {
         sel: '[data-tour="home"]',
-        chapter: 'Operate',
-        title: 'Running things on a schedule',
-        body: 'Under Operate: Runs is the history of what ran and what failed. Schedules runs one pipeline on a clock, an interval, or a file landing. Plans runs several in the order they have to run, in steps, where a failed step stops the ones after it. Build and Deploy packages a pipeline into one file that runs on a server.',
+        chapter: 'operate',
+        key: 'schedule',
         placement: 'bottom',
         requireAnchor: true,
     },
     {
         sel: '[data-tour="dashboard"]',
-        chapter: 'Operate',
-        title: 'The management console',
-        body: 'Opens the web console this workspace is served by: every pipeline with its status, run history, schedules, plans, the data catalog, who may sign in, and an audit log. This is what duckle-runner serve hosts on a server you own.',
+        chapter: 'operate',
+        key: 'console',
         placement: 'bottom',
         surface: 'desktop',
         requireAnchor: true,
     },
     {
         sel: '[data-tour="git"]',
-        chapter: 'Operate',
-        title: 'Version control',
-        body: 'Commit, push and pull your workspace without leaving Duckle. Because a pipeline is one JSON file, a change reviews like any other code change.',
+        chapter: 'operate',
+        key: 'git',
         placement: 'bottom',
         requireAnchor: true,
     },
     {
         sel: '[data-tour="context"]',
-        chapter: 'Operate',
-        title: 'Contexts and environments',
-        body: 'A context supplies the values behind those ${...} placeholders, so one pipeline runs against dev, staging or production by switching here rather than by editing it.',
+        chapter: 'operate',
+        key: 'context',
         placement: 'bottom',
         requireAnchor: true,
     },
@@ -183,69 +175,73 @@ const ALL_STEPS: Step[] = [
     // ---- Govern ------------------------------------------------------------
     {
         sel: '[data-tour="lineage"]',
-        chapter: 'Govern',
-        title: 'Column lineage',
-        body: 'Trace any output column back through every transform to the source columns it came from. Worth doing before you change a query somebody else depends on.',
+        chapter: 'govern',
+        key: 'lineage',
         placement: 'bottom',
     },
     {
         sel: '[data-tour="trust"]',
-        chapter: 'Govern',
-        title: 'Trust report',
-        body: 'A 0-100 score where every lost point is a named finding: whether the pipeline compiles, structural risks, and columns that look like personal data with no mask or contract tag. Switch on live schema drift to read each source now and compare it with the schema its node declares. Use it to mark a pipeline review-ready.',
+        chapter: 'govern',
+        key: 'trust',
         placement: 'bottom',
     },
     {
         sel: '[data-tour="dives"]',
-        chapter: 'Govern',
-        title: 'Dives',
-        body: 'Explore results in live, auto-charting views and pin them into dashboards, all local-first. A quick way to look at what a pipeline produced without leaving Duckle.',
+        chapter: 'govern',
+        key: 'dives',
         placement: 'bottom',
         requireAnchor: true,
     },
     {
         sel: '[data-tour="home"]',
-        chapter: 'Govern',
-        title: 'Catalog and data quality',
-        body: 'Also under Govern in Home: the Data Catalog is everything your workspace reads and writes, who owns it, and what is written but never read. Data Quality blocks live in the Components tab and let you assert, mask, reconcile and quarantine rows as part of the pipeline itself.',
+        chapter: 'govern',
+        key: 'catalog',
         placement: 'bottom',
         requireAnchor: true,
     },
     {
         sel: '[data-tour="topbar"]',
-        chapter: 'Govern',
-        title: 'Let an AI agent drive Duckle',
-        body: 'Connect Claude, Cursor or any MCP client to this workspace. The agent can list components, read and write pipelines, run them and read the logs, with the same permissions you have.',
+        chapter: 'govern',
+        key: 'mcp',
         placement: 'bottom',
     },
 
     // ---- Finish ------------------------------------------------------------
     {
         sel: '[data-tour="settings"]',
-        chapter: 'Finish',
-        title: 'Settings, and how to get this back',
-        body: 'Engine, AI, proxy, memory, language and appearance live here. Under First run you can replay this tour, and re-run the setup question about whether you work on your own machine or with a team on a server.',
+        chapter: 'finish',
+        key: 'settings',
         placement: 'bottom',
         requireAnchor: true,
     },
     {
         sel: null,
-        chapter: 'Finish',
-        title: "That is all of it",
-        body: 'Open one of the bundled examples from the Project tab to see a working pipeline, or draw your own. Everything here is replayable from Settings, and nothing you just saw needs an account or a cloud.',
+        chapter: 'finish',
+        key: 'done',
         placement: 'center',
     },
 ];
 
-// Keep only the steps that apply to the current surface, so the step count and
-// the spotlights always match what is actually on screen. The desktop-only
-// dashboard button, for example, is not rendered in the web editor, so its step
-// is dropped there rather than degrading to an anchorless centered card.
 const onWeb = isWebBackend();
-const forThisSurface: Step[] = ALL_STEPS.filter((s) => {
-    const surface = s.surface ?? 'both';
-    return surface === 'both' || (surface === 'desktop' && !onWeb) || (surface === 'web' && onWeb);
-});
+
+function stepsForSurface(t: (key: string, fallback?: string) => string): Step[] {
+    // Keep only the steps that apply to the current surface, so the step count and
+    // the spotlights always match what is actually on screen. The desktop-only
+    // dashboard button, for example, is not rendered in the web editor, so its step
+    // is dropped there rather than degrading to an anchorless centered card.
+    return STEP_DEFS.filter((d) => {
+        const surface = d.surface ?? 'both';
+        return surface === 'both' || (surface === 'desktop' && !onWeb) || (surface === 'web' && onWeb);
+    }).map(d => ({
+        sel: d.sel,
+        placement: d.placement,
+        surface: d.surface,
+        requireAnchor: d.requireAnchor,
+        chapter: d.chapter ? t(`tour.chapters.${d.chapter}`) : undefined,
+        title: t(`tour.steps.${d.key}.title`),
+        body: t(`tour.steps.${d.key}.body`),
+    }));
+}
 
 /**
  * The steps to actually walk, decided when the tour opens rather than at import.
@@ -259,8 +255,8 @@ const forThisSurface: Step[] = ALL_STEPS.filter((s) => {
  * the old forgiving behaviour: a missing anchor degrades to a centered card rather than
  * breaking the tour.
  */
-function stepsOnScreen(): Step[] {
-    return forThisSurface.filter((s) => {
+function stepsOnScreen(t: (key: string, fallback?: string) => string): Step[] {
+    return stepsForSurface(t).filter((s) => {
         if (!s.requireAnchor || !s.sel) return true;
         const el = document.querySelector(s.sel) as HTMLElement | null;
         if (!el) return false;
@@ -270,6 +266,7 @@ function stepsOnScreen(): Step[] {
         return r.width > 0 || r.height > 0;
     });
 }
+
 
 type TourProps = {
     /**
@@ -295,7 +292,8 @@ export function GuidedTour({ ready = true }: TourProps) {
     const [mandatory, setMandatory] = useState(false);
     const [i, setI] = useState(0);
     const [box, setBox] = useState<Box | null>(null);
-    const [steps, setSteps] = useState<Step[]>(forThisSurface);
+    const { t } = useTranslation();
+    const [steps, setSteps] = useState<Step[]>([]);
     const tipRef = useRef<HTMLDivElement>(null);
     const [tipH, setTipH] = useState(280);
 
@@ -317,7 +315,7 @@ export function GuidedTour({ ready = true }: TourProps) {
             tries += 1;
             if (document.querySelector('[data-tour="canvas"]')) {
                 clearInterval(iv);
-                setSteps(stepsOnScreen());
+                setSteps(stepsOnScreen(t));
                 setMandatory(true);
                 setActive(true);
             } else if (tries > 40) {
@@ -329,7 +327,7 @@ export function GuidedTour({ ready = true }: TourProps) {
     useEffect(() => {
         const start = () => {
             setI(0);
-            setSteps(stepsOnScreen());
+            setSteps(stepsOnScreen(t));
             setMandatory(false);
             setActive(true);
         };
@@ -400,7 +398,7 @@ export function GuidedTour({ ready = true }: TourProps) {
             : placeTip(box, step.placement ?? 'bottom', { width: vw, height: vh }, { width: TIP_W, height: tipH });
 
     return (
-        <div className="tour-root" role="dialog" aria-modal="true" aria-label="Duckle guided tour">
+        <div className="tour-root" role="dialog" aria-modal="true" aria-label={t('tour.ariaLabel')}>
             {/* Spotlight: a transparent box with a huge shadow dims everything else. */}
             {box ? (
                 <div
@@ -420,7 +418,7 @@ export function GuidedTour({ ready = true }: TourProps) {
             <div className="tour-tip" ref={tipRef} style={{ ...tipStyle, width: TIP_W }}>
                 <div className="tour-progress">
                     {step.chapter ? <span className="tour-chapter">{step.chapter}</span> : null}
-                    Step {i + 1} of {steps.length}
+                    {t('tour.stepOf', { current: i + 1, total: steps.length })}
                 </div>
                 <h3 className="tour-title">{step.title}</h3>
                 <p className="tour-body">{step.body}</p>
@@ -435,21 +433,21 @@ export function GuidedTour({ ready = true }: TourProps) {
                         // open-ended. It replaces Skip rather than sitting beside it, which
                         // keeps the row's layout identical either way.
                         <span className="tour-remaining">
-                            {last ? 'Last one' : `${steps.length - i - 1} to go`}
+                            {last ? t('tour.lastOne') : t('tour.toGo', { n: steps.length - i - 1 })}
                         </span>
                     ) : (
                         <button type="button" className="tour-skip" onClick={close}>
-                            Skip tour
+                            {t('tour.skip')}
                         </button>
                     )}
                     <div className="tour-nav">
                         {i > 0 ? (
                             <button type="button" className="tour-btn" onClick={back}>
-                                Back
+                                {t('tour.back')}
                             </button>
                         ) : null}
                         <button type="button" className="tour-btn primary" onClick={next}>
-                            {last ? 'Get started' : 'Next'}
+                            {last ? t('tour.getStarted') : t('tour.next')}
                         </button>
                     </div>
                 </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
 import { X, Loader2, Check, ChevronDown, ChevronRight, Minus, Plus } from 'lucide-react';
 import {
@@ -86,6 +87,7 @@ export function SettingsModal({
     workspace: string | null;
     onClose: () => void;
 }) {
+    const { t } = useTranslation();
     const [proxy, setProxy] = useState('');
     // #92: external OpenAI-compatible AI endpoint for the Duckie assistant.
     const [aiBaseUrl, setAiBaseUrl] = useState('');
@@ -296,19 +298,19 @@ export function SettingsModal({
                 className="modal"
                 role="dialog"
                 aria-modal="true"
-                aria-label="Settings"
+                aria-label={t('settings.title')}
                 style={{ maxWidth: 480 }}
             >
                 <div className="modal-header">
-                    <div className="modal-title">Settings</div>
-                    <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
+                    <div className="modal-title">{t('settings.title')}</div>
+                    <button type="button" className="modal-close" onClick={onClose} aria-label={t('common.close')}>
                         <X size={16} />
                     </button>
                 </div>
                 <div className="modal-body">
                     {!workspace ? (
                         <p style={{ fontSize: '0.9231rem', color: 'var(--danger, #ff4d6d)', margin: '0 0 8px' }}>
-                            Open a workspace first to save workspace settings.
+                            {t('settings.needWorkspace')}
                         </p>
                     ) : null}
                     {error ? (
@@ -317,12 +319,12 @@ export function SettingsModal({
                         </p>
                     ) : null}
 
-                    <Section expanded={expanded} onToggle={toggleSection} id="appearance" title="Appearance">
+                    <Section expanded={expanded} onToggle={toggleSection} id="appearance" title={t('settings.appearance')}>
                         <label style={{ display: 'block', fontWeight: 600, marginBottom: 6 }}>
-                            Font size
+                            {t('settings.fontSize')}
                         </label>
                         <p style={help}>
-                            Scales the interface text. Affects every view. ({MIN_FONT_SIZE}-{MAX_FONT_SIZE}px)
+                            {t('settings.fontSizeHelp', { min: MIN_FONT_SIZE, max: MAX_FONT_SIZE })}
                         </p>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                             <button
@@ -330,7 +332,7 @@ export function SettingsModal({
                                 style={{ ...btn, padding: '6px 10px' }}
                                 onClick={() => changeFontSize(fontSize - 1)}
                                 disabled={fontSize <= MIN_FONT_SIZE}
-                                aria-label="Decrease font size"
+                                aria-label={t('settings.decreaseFont')}
                             >
                                 <Minus size={14} />
                             </button>
@@ -342,7 +344,7 @@ export function SettingsModal({
                                 style={{ ...btn, padding: '6px 10px' }}
                                 onClick={() => changeFontSize(fontSize + 1)}
                                 disabled={fontSize >= MAX_FONT_SIZE}
-                                aria-label="Increase font size"
+                                aria-label={t('settings.increaseFont')}
                             >
                                 <Plus size={14} />
                             </button>
@@ -352,17 +354,15 @@ export function SettingsModal({
                                     style={{ ...btn, padding: '6px 10px', marginLeft: 'auto' }}
                                     onClick={() => changeFontSize(DEFAULT_FONT_SIZE)}
                                 >
-                                    Reset
+                                    {t('settings.reset')}
                                 </button>
                             ) : null}
                         </div>
                     </Section>
 
-                    <Section expanded={expanded} onToggle={toggleSection} id="proxy" title="HTTP / HTTPS proxy">
+                    <Section expanded={expanded} onToggle={toggleSection} id="proxy" title={t('settings.proxy')}>
                         <p style={help}>
-                            Routes REST and cloud-API connectors and the in-app updater through a proxy, so
-                            Duckle works behind a corporate proxy without setting a system environment
-                            variable. Leave empty for a direct connection.
+                            {t('settings.proxyHelp')}
                         </p>
                         <input
                             id="settings-proxy"
@@ -377,11 +377,9 @@ export function SettingsModal({
                         />
                     </Section>
 
-                    <Section expanded={expanded} onToggle={toggleSection} id="memory" title="Memory limit">
+                    <Section expanded={expanded} onToggle={toggleSection} id="memory" title={t('settings.memory')}>
                         <p style={help}>
-                            Caps total RAM for every run in this workspace (sets DuckDB's memory_limit for
-                            both batched and per-stage execution). Leave empty for the engine default
-                            (about 80% of system RAM).
+                            {t('settings.memoryHelp')}
                         </p>
                         <input
                             id="settings-mem"
@@ -389,21 +387,18 @@ export function SettingsModal({
                             min={0}
                             value={memLimit}
                             onChange={e => setMemLimit(e.target.value)}
-                            placeholder="e.g. 4096 (MB)"
+                            placeholder={t('settings.memoryPlaceholder')}
                             disabled={!loaded || !workspace}
                             style={aiInput}
                         />
                     </Section>
 
-                    <Section expanded={expanded} onToggle={toggleSection} id="power" title="Power mode">
+                    <Section expanded={expanded} onToggle={toggleSection} id="power" title={t('settings.power')}>
                         <p style={help}>
-                            Throughput settings for this workspace. Independent pipelines scale well
-                            across cores, so running several at once is the lever that pays; splitting a
-                            single pipeline across processes was measured slower and is deliberately not
-                            offered.
+                            {t('settings.powerHelp')}
                         </p>
                         <label htmlFor="settings-max-runs" style={{ fontSize: '0.9231rem', opacity: 0.8 }}>
-                            Pipelines at once
+                            {t('settings.pipelinesAtOnce')}
                         </label>
                         <input
                             id="settings-max-runs"
@@ -412,36 +407,32 @@ export function SettingsModal({
                             max={64}
                             value={maxRuns}
                             onChange={e => setMaxRuns(e.target.value)}
-                            placeholder={`empty = default  (this machine has ${cpuCount} cores)`}
+                            placeholder={t('settings.pipelinesAtOncePlaceholder', { n: cpuCount })}
                             disabled={!loaded || !workspace}
                             style={aiInput}
                         />
                         <p style={help}>
-                            Caps how many scheduled pipelines execute together. Each one gets its own
-                            memory limit and its own DuckDB process, so N at once needs roughly N times
-                            the memory above. Raise it only with the RAM to match.
+                            {t('settings.pipelinesAtOnceHelp')}
                         </p>
                         <label htmlFor="settings-spill" style={{ fontSize: '0.9231rem', opacity: 0.8 }}>
-                            Spill folder
+                            {t('settings.spillFolder')}
                         </label>
                         <input
                             id="settings-spill"
                             type="text"
                             value={spillDir}
                             onChange={e => setSpillDir(e.target.value)}
-                            placeholder="empty = beside the run's own database"
+                            placeholder={t('settings.spillPlaceholder')}
                             disabled={!loaded || !workspace}
                             style={aiInput}
                         />
                         <p style={help}>
-                            Where DuckDB writes when a query outgrows memory. Point it at a bigger or
-                            faster disk. Every run gets a private subfolder, so concurrent runs cannot
-                            collide here.
+                            {t('settings.spillHelp')}
                         </p>
                         {!isWebBackend() ? (
                             <>
                                 <label htmlFor="settings-gpu" style={{ fontSize: '0.9231rem', opacity: 0.8 }}>
-                                    GPU acceleration (NVIDIA Sirius)
+                                    {t('settings.gpu')}
                                 </label>
                                 <select
                                     id="settings-gpu"
@@ -450,47 +441,47 @@ export function SettingsModal({
                                     disabled={!loaded || !workspace}
                                     style={aiInput}
                                 >
-                                    <option value="auto">Auto: use the GPU wherever Sirius loads</option>
-                                    <option value="on">On: a run that cannot use the GPU fails</option>
-                                    <option value="off">Off</option>
+                                    <option value="auto">{t('settings.gpuAuto')}</option>
+                                    <option value="on">{t('settings.gpuOn')}</option>
+                                    <option value="off">{t('settings.gpuOff')}</option>
                                 </select>
                                 <p style={help}>
-                                    Runs queries on an NVIDIA GPU through DuckDB&apos;s Sirius extension. It
-                                    needs Linux (x86-64 or arm64) with a Turing or newer GPU and a driver for
-                                    CUDA 12.8 or newer; on Windows and macOS runs use the CPU. The first use
-                                    downloads Sirius&apos;s GPU backend once (about 0.7 GB, or 1.2 GB for a CUDA 12
-                                    driver). Loading it adds about a second to each DuckDB process a run starts,
-                                    and a query Sirius cannot run on the GPU runs on the CPU.
+                                    {t('settings.gpuHelp')}
                                 </p>
                                 <p style={help}>
                                     {gpuChecking
-                                        ? 'Checking the GPU...'
+                                        ? t('settings.gpuChecking')
                                         : gpuState == null
                                           ? ''
                                           : gpuState.state === 'ready'
-                                            ? `Ready: Sirius ${gpuState.backend ?? ''} on CUDA ${gpuState.cudaVersion ?? '?'}.${gpuState.reason ? ` But ${gpuState.reason}` : ''}`
+                                            ? t('settings.gpuReady', {
+                                                  backend: gpuState.backend ?? '',
+                                                  cuda: gpuState.cudaVersion ?? '?',
+                                                  reason: gpuState.reason
+                                                      ? t('settings.gpuReadyBut', { reason: gpuState.reason })
+                                                      : '',
+                                              })
                                             : gpuState.state === 'off'
-                                              ? 'Off: runs use the CPU.'
-                                              : `Not in use: ${gpuState.reason ?? 'no reason given'}`}{' '}
+                                              ? t('settings.gpuOffStatus')
+                                              : t('settings.gpuNotInUse', {
+                                                    reason: gpuState.reason ?? t('settings.gpuNoReason'),
+                                                })}{' '}
                                     <button
                                         type="button"
                                         className="btn btn-secondary"
                                         onClick={() => checkGpu(true)}
                                         disabled={gpuChecking}
                                     >
-                                        Check again
+                                        {t('settings.gpuCheckAgain')}
                                     </button>
                                 </p>
                             </>
                         ) : null}
                     </Section>
 
-                    <Section expanded={expanded} onToggle={toggleSection} id="unsigned" title="Unsigned extensions">
+                    <Section expanded={expanded} onToggle={toggleSection} id="unsigned" title={t('settings.unsigned')}>
                         <p style={help}>
-                            Allow loading unsigned or community DuckDB extensions (for example a custom{' '}
-                            <code>quack</code> build). When on, the engine starts DuckDB with{' '}
-                            <code>-unsigned</code>. Leave off unless you trust the extension: it turns off
-                            signature verification for every run in this workspace.
+                            {t('settings.unsignedHelp')}
                         </p>
                         <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
                             <input
@@ -499,23 +490,20 @@ export function SettingsModal({
                                 onChange={e => setAllowUnsigned(e.target.checked)}
                                 disabled={!loaded || !workspace}
                             />
-                            Allow unsigned extensions
+                            {t('settings.allowUnsigned')}
                         </label>
                     </Section>
 
-                    <Section expanded={expanded} onToggle={toggleSection} id="context" title="Global context file">
+                    <Section expanded={expanded} onToggle={toggleSection} id="context" title={t('settings.contextFile')}>
                         <p style={help}>
-                            Auto-load context variables from a key/value file before every run, so{' '}
-                            <code>{'${KEY}'}</code> resolves everywhere without wiring a node. Supports .env /
-                            .properties (KEY=VALUE), .csv (key,value) and .json. A relative path is resolved
-                            against the workspace root.
+                            {t('settings.contextFileHelp')}
                         </p>
                         <input
                             id="settings-context-file"
                             type="text"
                             value={contextFile}
                             onChange={e => setContextFile(e.target.value)}
-                            placeholder="config/context.env  (or an absolute path)"
+                            placeholder={t('settings.contextFilePlaceholder')}
                             disabled={!loaded || !workspace}
                             spellCheck={false}
                             autoComplete="off"
@@ -523,17 +511,15 @@ export function SettingsModal({
                         />
                     </Section>
 
-                    <Section expanded={expanded} onToggle={toggleSection} id="ai" title="AI assistant endpoint">
+                    <Section expanded={expanded} onToggle={toggleSection} id="ai" title={t('settings.ai')}>
                         <p style={help}>
-                            Point Duckie at an external OpenAI-compatible API (OpenAI, Ollama, LM Studio,
-                            vLLM, ...) instead of the bundled local model. Leave the base URL empty to use
-                            the local Qwen model.
+                            {t('settings.aiHelp')}
                         </p>
                         <input
                             type="text"
                             value={aiBaseUrl}
                             onChange={e => setAiBaseUrl(e.target.value)}
-                            placeholder="Base URL, e.g. https://api.openai.com"
+                            placeholder={t('settings.aiBasePlaceholder')}
                             disabled={!loaded || !workspace}
                             spellCheck={false}
                             autoComplete="off"
@@ -543,7 +529,7 @@ export function SettingsModal({
                             type="text"
                             value={aiModel}
                             onChange={e => setAiModel(e.target.value)}
-                            placeholder="Model, e.g. gpt-4o-mini"
+                            placeholder={t('settings.aiModelPlaceholder')}
                             disabled={!loaded || !workspace}
                             spellCheck={false}
                             autoComplete="off"
@@ -558,7 +544,7 @@ export function SettingsModal({
                                     try {
                                         const got = await aiModels(workspace ?? '', aiBaseUrl || null, aiKey || null);
                                         setAiChoices(got);
-                                        if (got.length === 0) setAiListError('That endpoint listed no models.');
+                                        if (got.length === 0) setAiListError(t('settings.aiNoModels'));
                                     } catch (e) {
                                         setAiChoices(null);
                                         setAiListError(e instanceof Error ? e.message : String(e));
@@ -569,7 +555,7 @@ export function SettingsModal({
                                 disabled={!loaded || !workspace || !aiBaseUrl || aiListing}
                                 style={{ ...aiInput, width: 'auto', cursor: 'pointer' }}
                             >
-                                {aiListing ? 'Fetching...' : 'Fetch models'}
+                                {aiListing ? t('settings.aiFetching') : t('settings.aiFetchModels')}
                             </button>
                             {aiChoices && aiChoices.some(m => m.chat) && (
                                 <select
@@ -578,7 +564,7 @@ export function SettingsModal({
                                     style={{ ...aiInput, flex: 1 }}
                                 >
                                     <option value="">
-                                        {aiChoices.filter(m => m.chat).length} model(s) - pick one
+                                        {t('settings.aiPickModel', { n: aiChoices.filter(m => m.chat).length })}
                                     </option>
                                     {aiChoices.filter(m => m.chat).map(m => (
                                         <option key={m.id} value={m.id}>{m.id}</option>
@@ -589,18 +575,17 @@ export function SettingsModal({
                         {aiListError && <p style={{ ...help, color: '#f0803c' }}>{aiListError}</p>}
                         {aiChoices && aiChoices.some(m => !m.chat) && (
                             <p style={help}>
-                                {aiChoices.filter(m => !m.chat).length} of {aiChoices.length} listed
-                                models are not chat models and are left out: embedding, image,
-                                transcription and evaluation models cannot answer the assistant.
-                                Jev is one of them - it returns typed decisions rather than text, and
-                                it is available on the Classify node instead.
+                                {t('settings.aiNonChatHelp', {
+                                    skipped: aiChoices.filter(m => !m.chat).length,
+                                    total: aiChoices.length,
+                                })}
                             </p>
                         )}
                         <input
                             type="password"
                             value={aiKey}
                             onChange={e => setAiKey(e.target.value)}
-                            placeholder="API key (sent as a Bearer token)"
+                            placeholder={t('settings.aiKeyPlaceholder')}
                             disabled={!loaded || !workspace}
                             spellCheck={false}
                             autoComplete="off"
@@ -608,24 +593,20 @@ export function SettingsModal({
                         />
                     </Section>
 
-                    <Section expanded={expanded} onToggle={toggleSection} id="toolbar" title="Toolbar">
+                    <Section expanded={expanded} onToggle={toggleSection} id="toolbar" title={t('settings.toolbar')}>
                         <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '1rem', cursor: 'pointer' }}>
                             <input type="checkbox" checked={showDives} onChange={e => toggleDives(e.target.checked)} />
-                            Show the Dives button (live data views &amp; dashboards) in the toolbar
+                            {t('settings.showDives')}
                         </label>
                         <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '1rem', cursor: 'pointer', marginTop: 10 }}>
                             <input type="checkbox" checked={showMinimap} onChange={e => toggleMinimap(e.target.checked)} />
-                            Show the minimap in the corner of the canvas
+                            {t('settings.showMinimap')}
                         </label>
                     </Section>
 
-                    <Section expanded={expanded} onToggle={toggleSection} id="maptiles" title="Map tiles">
+                    <Section expanded={expanded} onToggle={toggleSection} id="maptiles" title={t('settings.mapTiles')}>
                         <p style={help}>
-                            Off by default: a map of a GEOMETRY column draws its shapes on a plain background and
-                            reaches no server. Give an XYZ tile URL to draw longitude/latitude shapes over a basemap,
-                            for example https://tile.openstreetmap.org/{'{z}'}/{'{x}'}/{'{y}'}.png. The tiles come
-                            from that server, which then sees the area you look at, so use one whose terms allow
-                            it. Applies to the next map you open.
+                            {t('settings.mapTilesHelp')}
                         </p>
                         <input
                             id="settings-map-tiles"
@@ -639,7 +620,7 @@ export function SettingsModal({
                         />
                         {mapTiles.url.trim() && !usableTileUrl(mapTiles.url) ? (
                             <p style={{ ...help, marginTop: 6, color: 'var(--danger, #ff4d6d)', opacity: 1 }}>
-                                Not used: a tile URL starts with http:// or https:// and names {'{z}'}, {'{x}'} and {'{y}'}.
+                                {t('settings.mapTilesInvalid')}
                             </p>
                         ) : null}
                         <input
@@ -647,67 +628,62 @@ export function SettingsModal({
                             type="text"
                             value={mapTiles.attribution}
                             onChange={e => changeMapTiles({ ...mapTiles, attribution: e.target.value })}
-                            placeholder="Credit shown on the map, e.g. © OpenStreetMap contributors"
+                            placeholder={t('settings.mapAttributionPlaceholder')}
                             spellCheck={false}
                             autoComplete="off"
                             style={{ ...aiInput, marginTop: 8 }}
                         />
                     </Section>
 
-                    <Section expanded={expanded} onToggle={toggleSection} id="security" title="Security and privacy">
+                    <Section expanded={expanded} onToggle={toggleSection} id="security" title={t('settings.security')}>
                         <p style={help}>
-                            Where this workspace keeps credentials, and what is protected. The
-                            same facts are in the architecture guide, with citations.
+                            {t('settings.securityHelp')}
                         </p>
 
                         <div style={secTable}>
                             <div style={secRow}>
-                                <span style={secWhat}>Connection secrets</span>
-                                <span style={secGood}>AES-256-GCM, per value</span>
+                                <span style={secWhat}>{t('settings.secConnectionSecrets')}</span>
+                                <span style={secGood}>{t('settings.secAesPerValue')}</span>
                             </div>
                             <div style={secRow}>
-                                <span style={secWhat}>Server API keys</span>
-                                <span style={secGood}>AES-256-GCM</span>
+                                <span style={secWhat}>{t('settings.secServerApiKeys')}</span>
+                                <span style={secGood}>{t('settings.secAes')}</span>
                             </div>
                             <div style={secRow}>
-                                <span style={secWhat}>Cached Git token</span>
-                                <span style={secGood}>AES-256-GCM</span>
+                                <span style={secWhat}>{t('settings.secCachedGitToken')}</span>
+                                <span style={secGood}>{t('settings.secAes')}</span>
                             </div>
                             <div style={secRow}>
-                                <span style={secWhat}>The key that decrypts them</span>
+                                <span style={secWhat}>{t('settings.secDecryptKey')}</span>
                                 <span style={secWarn}>
-                                    plain file in .duckle/keys, beside what it protects
+                                    {t('settings.secDecryptKeyValue')}
                                 </span>
                             </div>
                             <div style={secRow}>
-                                <span style={secWhat}>Context variables, even "secret" ones</span>
-                                <span style={secWarn}>plain text on disk</span>
+                                <span style={secWhat}>{t('settings.secContextVars')}</span>
+                                <span style={secWarn}>{t('settings.secPlainOnDisk')}</span>
                             </div>
                             <div style={secRow}>
-                                <span style={secWhat}>AI key and proxy URL</span>
-                                <span style={secWarn}>plain text in .duckle/settings.json</span>
+                                <span style={secWhat}>{t('settings.secAiAndProxy')}</span>
+                                <span style={secWarn}>{t('settings.secPlainSettings')}</span>
                             </div>
                             <div style={secRow}>
-                                <span style={secWhat}>Values typed into a pipeline field</span>
-                                <span style={secWarn}>plain text; use ${'{'}ENV:NAME{'}'}</span>
+                                <span style={secWhat}>{t('settings.secPipelineValues')}</span>
+                                <span style={secWarn}>{t('settings.secPlainEnvHint')}</span>
                             </div>
                         </div>
 
                         <p style={{ ...help, marginTop: 12 }}>
-                            Encryption here defends a stray file, a backup or a commit. It does
-                            not defend a copied workspace folder, because the key travels with
-                            it. Everything above is excluded from git automatically.
+                            {t('settings.securityNote')}
                         </p>
 
                         <p style={{ ...help, marginTop: 12 }}>
-                            <b>No telemetry.</b> No analytics, usage reporting or crash reporting
-                            of any kind. One automatic outbound call exists: a version check
-                            against a public GitHub URL that sends nothing about you or your work.
+                            <b>{t('settings.noTelemetry')}</b> {t('settings.noTelemetryHelp')}
                         </p>
 
                         {workspace ? (
                             <p style={{ ...help, marginTop: 12, wordBreak: 'break-all' }}>
-                                This workspace: <code>{workspace}</code>
+                                {t('settings.thisWorkspace', { path: workspace })}
                             </p>
                         ) : null}
 
@@ -720,14 +696,13 @@ export function SettingsModal({
                                 )
                             }
                         >
-                            Read the architecture guide
+                            {t('settings.readArchitecture')}
                         </button>
                     </Section>
 
-                    <Section expanded={expanded} onToggle={toggleSection} id="tour" title="First run">
+                    <Section expanded={expanded} onToggle={toggleSection} id="tour" title={t('settings.firstRun')}>
                         <p style={help}>
-                            Everything you were shown the first time you opened Duckle, available
-                            again whenever you want it.
+                            {t('settings.firstRunHelp')}
                         </p>
                         <button
                             type="button"
@@ -740,12 +715,10 @@ export function SettingsModal({
                                 setTimeout(() => window.dispatchEvent(new Event('duckle:start-tour')), 250);
                             }}
                         >
-                            Replay guided tour
+                            {t('settings.replayTour')}
                         </button>
                         <p style={{ ...help, marginTop: 14 }}>
-                            The setup question asks whether you are working on your own machine or
-                            with a team on a server. Resetting it asks again; it changes nothing on
-                            its own, and any server you already connected to stays connected.
+                            {t('settings.setupAgainHelp')}
                         </p>
                         <button
                             type="button"
@@ -758,17 +731,17 @@ export function SettingsModal({
                                 );
                             }}
                         >
-                            Run setup again
+                            {t('settings.runSetupAgain')}
                         </button>
                     </Section>
                 </div>
                 <div className="modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
                     <button type="button" style={btn} onClick={onClose}>
-                        Close
+                        {t('common.close')}
                     </button>
                     <button type="button" style={primary} onClick={save} disabled={saving || !workspace}>
                         {saving ? <Loader2 size={14} className="spin" /> : saved ? <Check size={14} /> : null}
-                        {saved ? 'Saved' : 'Save'}
+                        {saved ? t('settings.saved') : t('common.save')}
                     </button>
                 </div>
             </div>
