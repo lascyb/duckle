@@ -33,7 +33,12 @@ export type ManifestTextPart =
 /** Translate a unique manifest English string via manifest.text.<part>.<slug>. */
 export function tManifestText(t: TFunction, part: ManifestTextPart, fallback: string): string {
     if (!fallback) return fallback;
-    const via = t(`manifest.text.${part}.${manifestTextSlug(fallback)}`, { defaultValue: '' });
+    // Manifest help text often contains JSON, {placeholders} and {{mustache}}
+    // examples. Disable interpolation so those stay literal.
+    const via = t(`manifest.text.${part}.${manifestTextSlug(fallback)}`, {
+        defaultValue: '',
+        interpolation: { prefix: '__never__', suffix: '__never__' },
+    });
     return via || fallback;
 }
 
@@ -46,10 +51,10 @@ export function tManifestField(
     fallback: string,
 ): string {
     const specific = componentId
-        ? t(`manifest.${componentId}.fields.${fieldKey}.${part}`, { defaultValue: '' })
+        ? t(`manifest.${componentId}.fields.${fieldKey}.${part}`, { defaultValue: '', interpolation: { prefix: '__never__', suffix: '__never__' } })
         : '';
     if (specific) return specific;
-    const common = t(`manifest.common.${fieldKey}.${part}`, { defaultValue: '' });
+    const common = t(`manifest.common.${fieldKey}.${part}`, { defaultValue: '', interpolation: { prefix: '__never__', suffix: '__never__' } });
     if (common) return common;
     return tManifestText(t, part, fallback);
 }
