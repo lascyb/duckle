@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { isWebBackend } from './web-fs';
 import { placeTip, type Box, type Placement } from './tour-place';
@@ -224,7 +225,7 @@ const STEP_DEFS: StepDef[] = [
 
 const onWeb = isWebBackend();
 
-function stepsForSurface(t: (key: string, fallback?: string) => string): Step[] {
+function stepsForSurface(t: TFunction): Step[] {
     // Keep only the steps that apply to the current surface, so the step count and
     // the spotlights always match what is actually on screen. The desktop-only
     // dashboard button, for example, is not rendered in the web editor, so its step
@@ -255,7 +256,7 @@ function stepsForSurface(t: (key: string, fallback?: string) => string): Step[] 
  * the old forgiving behaviour: a missing anchor degrades to a centered card rather than
  * breaking the tour.
  */
-function stepsOnScreen(t: (key: string, fallback?: string) => string): Step[] {
+function stepsOnScreen(t: TFunction): Step[] {
     return stepsForSurface(t).filter((s) => {
         if (!s.requireAnchor || !s.sel) return true;
         const el = document.querySelector(s.sel) as HTMLElement | null;

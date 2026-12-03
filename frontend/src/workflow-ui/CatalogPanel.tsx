@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { annotationPatch } from '../catalog-annotate';
 import { Library, RefreshCw, Search, Tag, User, X } from 'lucide-react';
@@ -212,7 +213,7 @@ export default function CatalogPanel({ workspace, onClose }: Props) {
                                     ) : shown.length === 0 ? (
                                         <div className="schedule-empty">
                                             {assets.length === 0
-                                                ? '{t('catalog.noAssets')}'
+                                                ? t('catalog.noAssets')
                                                 : t('catalog.nothingMatches', { query })}
                                         </div>
                                     ) : (
@@ -304,6 +305,7 @@ function AssetDetail({
     onInspect: () => void;
     onAnnotate: (patch: Partial<CatalogAsset>) => void;
 }) {
+    const { t } = useTranslation();
     const [owner, setOwner] = useState(asset.owner ?? '');
     const [description, setDescription] = useState(asset.description ?? '');
     const [tags, setTags] = useState(asset.tags.join(', '));

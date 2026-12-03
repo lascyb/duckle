@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -78,13 +79,13 @@ const CRON_PRESETS: { id: 'everyMinute' | 'every5Minutes' | 'everyHour' | 'every
 ];
 
 export default function ScheduleEditorModal({
-    const { t } = useTranslation();
     declared = {},
     pipelineId,
     pipelineName,
     workspacePath,
     onClose,
 }: Props) {
+    const { t } = useTranslation();
     const [schedules, setSchedules] = useState<Schedule[]>([]);
     const [history, setHistory] = useState<RunRecord[]>([]);
     const [editing, setEditing] = useState<Draft | null>(null);
